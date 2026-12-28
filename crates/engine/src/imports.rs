@@ -36,7 +36,7 @@ struct PendingFile {
 enum PendingContent {
     Transactions {
         import: StatementImport,
-        /// The transactions that are not stored yet.
+        /// The transactions that neither the vault nor an earlier file of the review holds.
         new: Vec<NewTransaction>,
     },
     Depot(DepotImport),
@@ -63,7 +63,7 @@ impl Engine {
             match review::parse(&account, path) {
                 Ok(parsed) => {
                     let (file, view) =
-                        self.read(|vault| preview(vault, &account, source_name, parsed))?;
+                        self.read(|vault| preview(vault, &account, &files, source_name, parsed))?;
                     files.push(file);
                     previews.push(view);
                 }

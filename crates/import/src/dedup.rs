@@ -1,6 +1,6 @@
 //! Keys that keep a repeated import from creating duplicates.
 
-use std::{fmt::Write, sync::LazyLock};
+use std::{collections::HashMap, fmt::Write, sync::LazyLock};
 
 use jiff::civil::{Date, date};
 use regex::Regex;
@@ -17,12 +17,21 @@ pub struct DedupKeys {
     pub coarse_key: String,
 }
 
-impl From<&ParsedTransaction> for DedupKeys {
-    fn from(transaction: &ParsedTransaction) -> Self {
-        Self {
-            content_hash: content_hash(transaction),
-            coarse_key: coarse_key(transaction.booking_date, transaction.amount_cents),
-        }
+impl DedupKeys {
+    /// The keys of one statement's transactions, in their order. Identical rows of a statement
+    /// are separate payments, so each gets a hash of its own.
+    pub fn of_statement(transactions: &[ParsedTransaction]) -> Vec<Self> {
+        let mut seen: HashMap<String, usize> = HashMap::new();
+        let mut keys = |transaction: &ParsedTransaction| {
+            let hash = content_hash(transaction);
+            let earlier = seen.entry(hash.clone()).or_default();
+            *earlier += 1;
+            Self {
+                content_hash: occurrence_hash(hash, *earlier),
+                coarse_key: coarse_key(transaction.booking_date, transaction.amount_cents),
+            }
+        };
+        transactions.iter().map(&mut keys).collect()
     }
 }
 
@@ -39,7 +48,21 @@ pub fn content_hash(transaction: &ParsedTransaction) -> String {
         normalize(&transaction.purpose),
     ]
     .join("|");
-    let digest = Sha256::digest(key.as_bytes());
+    sha256_hex(&key)
+}
+
+/// The hash of the n-th identical row of a statement, frozen like [`content_hash`]. The first
+/// keeps the plain hash, which is all that vaults of older versions hold.
+fn occurrence_hash(content_hash: String, occurrence: usize) -> String {
+    if occurrence == 1 {
+        content_hash
+    } else {
+        sha256_hex(&format!("{content_hash}|{occurrence}"))
+    }
+}
+
+fn sha256_hex(text: &str) -> String {
+    let digest = Sha256::digest(text.as_bytes());
     digest.iter().fold(String::new(), |mut hex, byte| {
         // Writing to a string cannot fail.
         let _ = write!(hex, "{byte:02x}");
@@ -59,20 +82,22 @@ pub fn coarse_key(booking_date: Date, amount_cents: i64) -> String {
 
 /// Which candidates duplicate a stored transaction: by content hash, else by coarse key. Each
 /// stored transaction is used up by at most one candidate, so two real transactions of the same
-/// day and amount are not merged.
+/// day and amount are not merged. All exact matches come first: a coarse match must not use up
+/// the row that a later candidate is identical to.
 pub fn duplicate_flags(stored: &[DedupKeys], candidates: &[DedupKeys]) -> Vec<bool> {
     let mut pool: Vec<&DedupKeys> = stored.iter().collect();
-    let mut is_duplicate = |candidate: &DedupKeys| {
-        let position = pool
-            .iter()
-            .position(|keys| keys.content_hash == candidate.content_hash)
-            .or_else(|| {
-                pool.iter()
-                    .position(|keys| keys.coarse_key == candidate.coarse_key)
-            });
+    let mut take = |is_match: &dyn Fn(&DedupKeys) -> bool| {
+        let position = pool.iter().position(|keys| is_match(keys));
         position.map(|index| pool.remove(index)).is_some()
     };
-    candidates.iter().map(&mut is_duplicate).collect()
+    let mut flags: Vec<bool> = candidates
+        .iter()
+        .map(|candidate| take(&|keys| keys.content_hash == candidate.content_hash))
+        .collect();
+    for (flag, candidate) in flags.iter_mut().zip(candidates) {
+        *flag = *flag || take(&|keys| keys.coarse_key == candidate.coarse_key);
+    }
+    flags
 }
 
 fn normalize(text: &str) -> String {
@@ -145,6 +170,36 @@ mod tests {
         let stored = [keys("x", "1|-5"), keys("y", "1|-5")];
         let candidates = [keys("y", "1|-5"), keys("z", "1|-5"), keys("w", "1|-5")];
         assert_eq!(duplicate_flags(&stored, &candidates), [true, true, false]);
+    }
+
+    #[test]
+    fn a_coarse_match_leaves_the_identical_row_to_a_later_candidate() {
+        let candidates = [keys("z", "1|-5"), keys("y", "1|-5")];
+        assert_eq!(
+            duplicate_flags(&[keys("y", "1|-5")], &candidates),
+            [false, true]
+        );
+    }
+
+    #[test]
+    fn identical_rows_of_a_statement_get_hashes_of_their_own() {
+        let coffee = transaction(-350, "Cafe", "Kaffee");
+        let other = transaction(-350, "Kiosk", "Kaffee");
+        let rows = [
+            coffee.clone(),
+            other.clone(),
+            coffee.clone(),
+            coffee.clone(),
+        ];
+        let hashes: Vec<String> = DedupKeys::of_statement(&rows)
+            .into_iter()
+            .map(|keys| keys.content_hash)
+            .collect();
+        assert_eq!(hashes[0], content_hash(&coffee));
+        assert_eq!(hashes[1], content_hash(&other));
+        // Frozen: vaults store them.
+        assert_eq!(hashes[2], sha256_hex(&format!("{}|2", hashes[0])));
+        assert_eq!(hashes[3], sha256_hex(&format!("{}|3", hashes[0])));
     }
 
     #[test]

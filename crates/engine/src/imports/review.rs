@@ -48,15 +48,19 @@ pub(super) fn failure(error: ImportError) -> ImportFailure {
     }
 }
 
-/// Compares a parsed file with what the account holds: what to store later, and what to show.
+/// Compares a parsed file with what the account holds and with the files `before` it in the same
+/// review: what to store later, and what to show.
 pub(super) fn preview(
     vault: &Vault,
     account: &Account,
+    before: &[PendingFile],
     source_name: String,
     parsed: Parsed,
 ) -> StepResult<(PendingFile, FilePreview)> {
     let (view, content) = match parsed {
-        Parsed::Statement(import) => preview_statement(vault, account, &source_name, import)?,
+        Parsed::Statement(import) => {
+            preview_statement(vault, account, before, &source_name, import)?
+        }
         Parsed::Depot(import) => preview_depot(vault, account, &source_name, import)?,
     };
     let file = PendingFile {
@@ -66,24 +70,39 @@ pub(super) fn preview(
     Ok((file, view))
 }
 
+/// The keys of all transactions the account will hold once the files `before` are stored.
+fn known_keys(
+    vault: &Vault,
+    account: &Account,
+    before: &[PendingFile],
+) -> StepResult<Vec<DedupKeys>> {
+    let stored = vault.transactions(&account.id)?;
+    let stored = stored.into_iter().map(|transaction| DedupKeys {
+        coarse_key: coarse_key(transaction.booking_date, transaction.amount_cents),
+        content_hash: transaction.dedup_hash,
+    });
+    let pending = before.iter().flat_map(|file| match &file.content {
+        PendingContent::Transactions { new, .. } => new.as_slice(),
+        PendingContent::Depot(_) => &[],
+    });
+    let pending = pending.map(|transaction| DedupKeys {
+        coarse_key: coarse_key(transaction.booking_date, transaction.amount_cents),
+        content_hash: transaction.dedup_hash.clone(),
+    });
+    Ok(stored.chain(pending).collect())
+}
+
 fn preview_statement(
     vault: &Vault,
     account: &Account,
+    before: &[PendingFile],
     source_name: &str,
     import: StatementImport,
 ) -> StepResult<(FilePreview, PendingContent)> {
     let statement = &import.statement;
-    let keys: Vec<DedupKeys> = statement.transactions.iter().map(DedupKeys::from).collect();
-    let stored: Vec<DedupKeys> = vault
-        .transactions(&account.id)?
-        .into_iter()
-        .map(|transaction| DedupKeys {
-            coarse_key: coarse_key(transaction.booking_date, transaction.amount_cents),
-            content_hash: transaction.dedup_hash,
-        })
-        .collect();
+    let keys = DedupKeys::of_statement(&statement.transactions);
     let (mut new, mut rows) = (Vec::new(), Vec::new());
-    let flags = duplicate_flags(&stored, &keys);
+    let flags = duplicate_flags(&known_keys(vault, account, before)?, &keys);
     for ((transaction, keys), is_duplicate) in statement.transactions.iter().zip(keys).zip(flags) {
         if !is_duplicate {
             new.push(NewTransaction {
