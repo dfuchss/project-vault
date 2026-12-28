@@ -70,7 +70,7 @@ fn a_file_that_is_no_vault_is_refused_unchanged() {
 }
 
 #[test]
-fn the_file_settings_match_the_kotlin_app() {
+fn the_file_settings_stay_as_older_app_versions_expect() {
     let test = TestVault::new().reopen();
     let raw = raw_connection(test.vault.path());
     let pragma = |name: &str| -> String {

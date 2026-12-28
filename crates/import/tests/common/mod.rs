@@ -1,4 +1,4 @@
-//! The JSON form of parsed files, as `ReferenceJson.kt` writes it.
+//! The JSON form of parsed files, as in `fixtures/golden/import.json`.
 
 use serde_json::{Value, json};
 use vault_import::{

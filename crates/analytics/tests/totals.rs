@@ -1,4 +1,4 @@
-//! The aggregations (the Kotlin `AnalyticsTest`).
+//! The aggregations: totals, spending by category and monthly cash flow.
 
 mod common;
 

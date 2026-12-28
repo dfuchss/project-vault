@@ -1,4 +1,5 @@
-//! Compares this crate with the results of the Kotlin app (`GoldenExportTest.kt`).
+//! Compares this crate with fixed reference results (`fixtures/golden/import.json`), exported once
+//! from app version 0.5. The content hashes among them are the ones vaults store.
 
 // The lint exception for tests does not cover their helper functions.
 #![allow(clippy::unwrap_used)]

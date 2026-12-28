@@ -1,4 +1,5 @@
-//! The golden file written by the Kotlin `GoldenExportTest`, and the model inputs built from it.
+//! The golden file (reference data exported once from app version 0.5), and the model inputs built
+//! from it.
 
 use std::sync::LazyLock;
 

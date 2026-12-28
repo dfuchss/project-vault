@@ -5,9 +5,8 @@ Release builds update themselves from the repository's GitHub Releases through [
 ## Before the first release of the Rust app
 
 1. **tauri-self-update:** release a version with `Builder::manual_checks_only`, raise both tags in the workspace `Cargo.toml` to it, delete the `[patch]` block below them and run `cargo update -p tauri-plugin-self-update -p tauri-self-update-leptos`. Until then CI cannot build the app: the patch points to a folder beside the repository.
-2. **Workflows:** delete the Kotlin ones (`_package.yml`, `build.yml`, `check.yml`, `release.yml`, and `.github/scripts/build-appimage.sh`), then rename `rust-check.yml` to `check.yml` and `rust-release.yml` to `release.yml`, with the `name:` in each. Required status checks of the branch protection change with the names: `check / Check macOS arm64`, `check / Check Linux x86_64`, `check / Check Windows x86_64`.
-3. **Notices:** drop the section about the Kotlin app from `THIRD_PARTY_NOTICES.md`. `crates/classification/EMBEDDING_MODEL_NOTICE.txt` stays; its twin goes with `core/`.
-4. Start the release workflow by hand once (a dry run) and try the files.
+2. **Branch protection:** require the status checks `check / Check macOS arm64`, `check / Check Linux x86_64` and `check / Check Windows x86_64`.
+3. Start the release workflow by hand once (a dry run) and try the files.
 
 ## How the update works
 
@@ -35,7 +34,7 @@ The tag is `vX.Y.Z` and equals `version` in the workspace `Cargo.toml` (`tauri.c
 
 ## Building a release
 
-The shared workflow `tauri-build.yml` of [dfuchss/actions](https://github.com/dfuchss/actions/wiki/Tauri-Workflows) builds these files, checks the tag against the Cargo version and the bundle identifier, writes `SHA256SUMS` and publishes the release. `.github/workflows/rust-release.yml` calls it for every `v*` tag; started by hand, it is a dry run that keeps the files as a workflow artifact.
+The shared workflow `tauri-build.yml` of [dfuchss/actions](https://github.com/dfuchss/actions/wiki/Tauri-Workflows) builds these files, checks the tag against the Cargo version and the bundle identifier, writes `SHA256SUMS` and publishes the release. `.github/workflows/release.yml` calls it for every `v*` tag; started by hand, it is a dry run that keeps the files as a workflow artifact.
 
 The release notes are the version's section of `CHANGELOG.md` plus `.github/release-install.md` (`{{tag}}` stands for the tag). Without such a section the release fails.
 

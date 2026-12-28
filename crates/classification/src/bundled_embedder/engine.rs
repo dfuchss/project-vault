@@ -97,7 +97,7 @@ mod tests {
     use crate::bundled_embedder::{PREFIX, loaded_engine};
 
     #[test]
-    fn texts_split_into_the_same_tokens_as_in_kotlin() {
+    fn texts_split_into_the_reference_tokens() {
         let golden = include_str!("../../../../fixtures/golden/classification.json");
         let golden: serde_json::Value = serde_json::from_str(golden).unwrap();
         let engine = loaded_engine().unwrap().lock().unwrap();

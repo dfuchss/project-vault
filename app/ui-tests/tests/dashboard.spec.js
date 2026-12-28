@@ -149,7 +149,7 @@ test('uncategorised spending can be looked into', async ({ app, demoVault }) => 
   expect(demoVault).toBeTruthy();
   await legend(page).filter({ hasText: 'Uncategorized' }).click();
   const dialog = page.getByRole('dialog', { name: 'Uncategorized' });
-  await expect(dialog.getByRole('listitem')).toHaveCount(4);
+  await expect(dialog.getByRole('listitem')).toHaveCount(5);
   await expect(dialog.getByRole('listitem').filter({ hasText: 'Trattoria Da Vito' })).toContainText(/22\.07\.2026 · Kartenzahlung\d+,\d\d\s€/);
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();

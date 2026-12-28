@@ -1,8 +1,9 @@
-//! Parity of the bundled model with Kotlin's `DjlEmbedder`.
+//! Compares the bundled model with fixed reference vectors and decisions.
 //!
-//! Decisions must be identical, vectors only close. Kotlin runs ONNX Runtime 1.18, this crate 1.31,
-//! and rounding differences between the two are amplified by the dynamically quantised model. The
-//! Java binding of 1.31 yields the vectors of this crate, so tokens and pooling are not the cause.
+//! Decisions must be identical, vectors only close. The reference was computed with ONNX Runtime
+//! 1.18, this crate runs 1.31, and rounding differences between the two are amplified by the
+//! dynamically quantised model. Tokens and pooling are not the cause: another binding of 1.31
+//! yielded the vectors of this crate.
 
 use vault_classification::embedding::{DEFAULT_MIN_MARGIN, Labeled, cosine};
 use vault_classification::{BundledEmbedder, Embedder, EmbeddingClassifier};
@@ -29,7 +30,7 @@ fn vectors_match() {
         lowest = lowest.min(similarity);
         assert!(similarity >= MIN_COSINE, "{similarity} for {:?}", case.text);
     }
-    println!("lowest cosine with Kotlin's vectors: {lowest}");
+    println!("lowest cosine with the reference vectors: {lowest}");
 }
 
 #[test]

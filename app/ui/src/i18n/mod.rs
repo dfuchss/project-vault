@@ -66,7 +66,7 @@ mod tests {
     }
 
     #[test]
-    fn texts_with_a_choice_match_the_kotlin_app() {
+    fn texts_follow_counts_banks_and_account_types() {
         use Language::{De, En};
         assert_eq!(
             main_screen::reading_statements(En, 1),

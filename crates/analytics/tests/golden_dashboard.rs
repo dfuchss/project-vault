@@ -1,4 +1,5 @@
-//! Compares the dashboard logic with the results of the Kotlin app (`DashboardGoldenExportTest.kt`).
+//! Compares the dashboard logic with fixed reference results (`fixtures/golden/dashboard.json`),
+//! exported once from app version 0.5.
 
 // The lint exception for tests does not cover their helper functions.
 #![allow(clippy::unwrap_used)]

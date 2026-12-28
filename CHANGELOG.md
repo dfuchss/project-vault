@@ -10,10 +10,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - About Project Vault shows the version and the third-party notices, and installs updates. The app never looks for them by itself, only when you click **Check now**
+- Statements can be dropped on the window to import them into the open account
+- The review inbox can be filed with the keyboard alone: arrow keys to move, Enter for the category, A to accept and X to dismiss a suggestion, Space to select several
 - Builds for Macs with an Intel processor (without suggestions by meaning) and for Linux on 64-bit ARM
 
 ### Changed
 
 - The app is rewritten in Rust with Tauri. It opens your existing vaults and takes over your settings
+- macOS: the app comes as a zip file instead of a disk image, and has a new bundle identifier, so macOS treats it as a new app. Move it into **Applications** and delete the old Project Vault there by hand; your vaults and settings carry over
+- Windows: the app is a single program file instead of a zipped folder. Delete the old folder by hand
+- Linux: the AppImage needs glibc 2.39 or later, and there is a plain binary besides it
+- The charts of the overview are reworked: months can be read and chosen with the mouse or the keyboard, and the cash flow and the forecast can be shown as a table
 
 [Unreleased]: https://github.com/dfuchss/project-vault/compare/v0.5.0...HEAD

@@ -64,7 +64,7 @@ pub(super) fn RuleTable(
     }
 }
 
-/// A click anywhere edits the rule, as in the Kotlin app; the button is for the keyboard.
+/// A click anywhere edits the rule, the button is for the keyboard.
 #[component]
 fn RuleRow(
     rule: RuleView,

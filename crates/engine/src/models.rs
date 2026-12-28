@@ -111,7 +111,7 @@ impl TrainingData {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "the Kotlin app compares the scores as 32-bit floats"
+    reason = "scores are compared as 32-bit floats, the precision of the cosines"
 )]
 pub(crate) const fn single(number: f64) -> f32 {
     number as f32

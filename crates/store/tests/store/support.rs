@@ -43,7 +43,8 @@ pub(crate) fn vault_path(folder: &TempDir) -> PathBuf {
     folder.path().join("v.pvault")
 }
 
-/// A connection without the rules of the crate, and without foreign keys like the Kotlin app.
+/// A connection without the rules of the crate, and without foreign keys like app versions up
+/// to 0.5.
 pub(crate) fn raw_connection(path: &Path) -> Connection {
     let connection = Connection::open(path).unwrap();
     connection

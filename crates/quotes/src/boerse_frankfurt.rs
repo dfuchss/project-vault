@@ -16,7 +16,7 @@ const USER_AGENT: &str = "ProjectVault/0.1 (personal finance app; local-first)";
 const VENUES: [&str; 2] = ["XETR", "XFRA"];
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(8);
-/// Requests per lookup including redirects, as in the JDK client of the Kotlin app.
+/// Requests per lookup including redirects.
 const MAX_REQUESTS: usize = 5;
 
 /// Looks up quotes by ISIN, trying Xetra first and then the Frankfurt floor.
@@ -93,7 +93,7 @@ fn build_client() -> reqwest::Result<Client> {
         .timeout(REQUEST_TIMEOUT)
         .redirect(redirects)
         .referer(false)
-        // Like the Kotlin client, ignore proxy environment variables.
+        // Straight to the exchange, whatever proxy variables the environment holds.
         .no_proxy()
         .build()
 }

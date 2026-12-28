@@ -1,6 +1,6 @@
 //! What the app remembers on this machine: theme, language, dismissed hints and which vaults were
-//! opened. Never vault content. Stored as `settings.json` in the folder the Kotlin app used; its
-//! `prefs.properties` and `recent.txt` are imported once and left in place.
+//! opened. Never vault content. Stored as `settings.json` in the folder app versions up to 0.5 used, too;
+//! their `prefs.properties` and `recent.txt` are imported once and left in place.
 
 mod legacy;
 
@@ -56,7 +56,8 @@ pub(crate) struct SettingsStore {
 }
 
 impl SettingsStore {
-    /// Reads the settings from `folder`, or imports those of the Kotlin app at the first start.
+    /// Reads the settings from `folder`, or imports those of app version 0.5 or older at the
+    /// first start.
     /// Losing them is no reason not to start, so anything unreadable means the defaults.
     pub(crate) fn load(folder: PathBuf) -> Self {
         let file = folder.join(FILE_NAME);
@@ -97,8 +98,8 @@ impl SettingsStore {
     }
 }
 
-/// The settings folder below the platform's configuration folder: the one of the Kotlin app, or
-/// one of its own for a debug build, which must never touch the user's real settings.
+/// The settings folder below the platform's configuration folder: the one all app versions use,
+/// or one of its own for a debug build, which must never touch the user's real settings.
 pub(crate) fn folder_in(
     config_dir: &Path,
     debug_build: bool,

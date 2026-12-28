@@ -1,4 +1,4 @@
-//! Strings the Kotlin app did not have: names of icon buttons and what the web page needs.
+//! Strings of the frame around the screens: names of icon buttons, states and the like.
 
 use super::{Language, text};
 

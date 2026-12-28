@@ -1,4 +1,4 @@
-//! The frozen file format, shared with the Kotlin app: creating it and repairing older files.
+//! The frozen file format, shared with app versions up to 0.5: creating it and repairing older files.
 
 use rusqlite::Connection;
 
@@ -27,8 +27,8 @@ const ADDED_COLUMNS: [(&str, &str, &str); 3] = [
     ("holding", "quoteAt", "INTEGER"),
 ];
 
-/// Repairs every reference that a declared foreign key covers, because the Kotlin app never
-/// enforced them:
+/// Repairs every reference that a declared foreign key covers, because app versions up to 0.5
+/// never enforced them:
 /// - Rows of a vanished account are deleted: nothing can show them any more.
 /// - Ownerships of a vanished profile are deleted, as `ON DELETE CASCADE` would have done.
 /// - The parent of a category is cleared if it vanished, as `ON DELETE SET NULL` would have done.

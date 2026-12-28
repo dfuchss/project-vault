@@ -25,7 +25,7 @@ Citations:
 
 ## Bundled font data
 
-The Rust import (`crates/import/data`) contains data that PDF text extraction needs:
+The statement import (`crates/import/data`) contains data that PDF text extraction needs:
 
 - **Adobe Glyph List** (`glyphlist.txt`) — BSD-3-Clause, © Adobe; license text in the file. The
   additions in `glyphlist_additional.txt` come from Apache PDFBox (Apache-2.0).
@@ -48,13 +48,5 @@ These are used as dependencies and retain their own licenses:
 - **Leptos** — user interface — MIT
 - **Lucide** — icons — ISC
 - **tauri-self-update** — updates of the app — MIT
-
-Only in the former Kotlin app:
-
-- **Apache PDFBox** — PDF text extraction — Apache-2.0
-- **DJL HuggingFace tokenizers** (`ai.djl.huggingface:tokenizers`) — tokenization for the model — Apache-2.0
-- **SQLDelight**, **sqlite-jdbc** — persistence — Apache-2.0
-- **JetBrains Compose Multiplatform** — desktop UI — Apache-2.0
-- **SLF4J** (`slf4j-simple`) — logging backend — MIT
 
 See each project's distribution for the authoritative license text.

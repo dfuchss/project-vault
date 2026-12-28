@@ -168,12 +168,7 @@ fn occasional(month: i16) -> Vec<Booking> {
     if month >= 15 {
         let cents = varied(-1_850, 900, month, 9);
         bookings.push(at(9, cents, "Hofladen Sonnenfeld", "Kartenzahlung"));
-        bookings.push(at(
-            25,
-            -3_600,
-            "Kulturverein Lichtblick",
-            "Karten Sommerfest",
-        ));
+        bookings.push(at(25, -3_600, "Kulturverein Laterne", "Karten Sommerfest"));
     }
     bookings
 }

@@ -8,9 +8,8 @@
 mod accounts;
 mod categories;
 mod depot;
-mod exchange;
-mod kotlin_vault;
 mod old_vaults;
+mod reference_vault;
 mod rules_and_settings;
 mod support;
 mod transactions;

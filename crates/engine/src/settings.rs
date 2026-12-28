@@ -40,7 +40,7 @@ impl Engine {
     /// Applies from the next import or re-run on; existing suggestions stay.
     pub fn save_classifier_settings(&self, settings: ClassifierSettings) -> EngineResult<()> {
         self.write(|vault| {
-            // `{:?}` writes 1.0 as "1.0", like the Kotlin app.
+            // `{:?}` writes 1.0 as "1.0", as app versions up to 0.5 store it.
             let threshold = format!("{:?}", settings.statistical_threshold);
             let margin = format!("{:?}", settings.embedding_margin);
             vault.set_setting(

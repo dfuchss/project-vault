@@ -1,4 +1,5 @@
-//! Compares the analysis with the results of the Kotlin app (`GoldenExportTest.kt`).
+//! Compares the analysis with fixed reference results (`fixtures/golden/analytics.json`), exported
+//! once from app version 0.5.
 
 // The lint exception for tests does not cover their helper functions.
 #![allow(clippy::unwrap_used)]

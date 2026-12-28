@@ -1,4 +1,4 @@
-//! Every decision of the Kotlin app, reproduced without the embedding model.
+//! Every decision in the reference data of app version 0.5, reproduced without the embedding model.
 
 use vault_classification::embedding::{Explanation, Labeled};
 use vault_classification::rules::Candidate;
@@ -12,7 +12,7 @@ use crate::support::{
     EmbeddingResult, GOLDEN, GoldenRule, StatisticalCase, accepts, example, training_documents,
 };
 
-/// `ln` and `exp` may differ from Java's in the last bit.
+/// `ln` and `exp` may differ between math libraries in the last bit.
 const TOLERANCE: f64 = 1e-12;
 
 fn assert_close(actual: f64, expected: f64, what: &str) {
@@ -151,8 +151,8 @@ fn the_statistical_model_decides_and_explains_identically() {
     }
 }
 
-/// Kotlin orders exactly equal cosines by the hash of the category id, here the category labeled
-/// first leads. So with a margin of zero the names may differ, but only among the tied categories.
+/// The reference orders exactly equal cosines by a hash of the category id, here the category
+/// labeled first leads. So with a margin of zero the names may differ, but only among the tied categories.
 fn assert_same_leaders(actual: &Explanation, expected: &EmbeddingResult, context: &str) {
     if expected.margin != Some(0.0) {
         assert_eq!(actual.winner, expected.winner, "{context}");

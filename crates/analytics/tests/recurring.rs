@@ -1,4 +1,4 @@
-//! Detection of recurring series and what is derived from them (the Kotlin `RecurringTest`).
+//! Detection of recurring series and what is derived from them.
 
 mod common;
 

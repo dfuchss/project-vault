@@ -1,5 +1,4 @@
-//! The dashboard logic: the Kotlin `DashboardModelTest`, and hand-calculated cases for what the
-//! Kotlin app computes inside its composables, where no golden data can be taken from.
+//! The dashboard logic on small, hand-calculated cases, also where the golden data has none.
 
 // The lint exception for tests does not cover their helper functions.
 #![allow(clippy::unwrap_used)]

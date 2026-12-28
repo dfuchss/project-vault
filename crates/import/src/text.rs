@@ -1,8 +1,8 @@
-//! Text helpers with the whitespace rules of the Kotlin app. Stored content hashes depend on
-//! them, so they must not drift to Rust's own notion of whitespace.
+//! Text helpers with their own whitespace rules. The content hashes stored in vaults since the first
+//! app version depend on them, so they must not drift to Rust's notion of whitespace.
 
-/// Kotlin's `Char.isWhitespace`: unlike Rust's it includes the separators U+001C to U+001F and
-/// excludes U+0085.
+/// Unlike [`char::is_whitespace`] this includes the separators U+001C to U+001F and excludes
+/// U+0085.
 pub(crate) fn is_whitespace(character: char) -> bool {
     match character {
         '\u{85}' => false,

@@ -49,7 +49,7 @@ test('a vault that is gone is marked and can be taken off the list', async ({ ap
   await expect(row).toHaveCount(0);
 });
 
-test.describe('after the Kotlin app', () => {
+test.describe('after app version 0.5 or older', () => {
   test.use({
     settingsFiles: {
       'prefs.properties': '#Project Vault UI preferences\nlanguage=de\ntheme.mode=DARK\nhint.profiles.dismissed=true\n',
@@ -57,7 +57,7 @@ test.describe('after the Kotlin app', () => {
     },
   });
 
-  test('its settings are taken over and its files stay', async ({ app }) => {
+  test('the old settings are taken over and the old files stay', async ({ app }) => {
     const { page } = app;
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');

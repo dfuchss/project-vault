@@ -1,5 +1,5 @@
-//! The merchant identity. Vaults store it as the key of the user's overrides, so it is frozen,
-//! including Kotlin's notion of whitespace and Java 21's (Unicode 15) upper-casing.
+//! The merchant identity. Vaults store it as the key of the user's overrides, so it is frozen
+//! as app versions up to 0.5 computed it: their notion of whitespace and Unicode 15 upper-casing.
 
 /// The first run of at least three ASCII letters or digits, upper-cased: a fairly stable identity
 /// for the spellings of one merchant. Without such a run it is the whole text, trimmed. Umlauts
@@ -18,8 +18,8 @@ pub(crate) fn is_blank(text: &str) -> bool {
     text.chars().all(is_whitespace)
 }
 
-/// Kotlin's `Char.isWhitespace`: unlike Rust's it includes the separators U+001C to U+001F and
-/// excludes U+0085.
+/// The whitespace of the stored keys: unlike [`char::is_whitespace`] it includes the separators
+/// U+001C to U+001F and excludes U+0085.
 fn is_whitespace(character: char) -> bool {
     match character {
         '\u{85}' => false,

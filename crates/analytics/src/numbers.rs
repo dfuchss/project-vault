@@ -1,4 +1,4 @@
-//! Small calculations whose rounding must not differ from the Kotlin app.
+//! Small calculations with a defined rounding: the golden files compare their results to the cent.
 
 use std::hash::Hash;
 

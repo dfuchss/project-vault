@@ -1,4 +1,4 @@
-//! The behaviour of the classifiers, and its parity with the Kotlin app they were ported from.
+//! The behaviour of the classifiers, also compared with fixed reference data (`golden`).
 
 // Clippy exempts only `#[test]` functions from these lints, not the helpers they call.
 #![allow(clippy::unwrap_used, clippy::print_stdout)]

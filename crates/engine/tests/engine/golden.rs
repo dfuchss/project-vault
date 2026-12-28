@@ -1,5 +1,5 @@
-//! Repeats what the Kotlin app did with a synthetic household (`EngineGoldenExportTest.kt`) and
-//! compares every step.
+//! Repeats the recorded steps of a synthetic household and compares every result with the fixed
+//! reference data in `fixtures/golden/engine*.json`, exported once from app version 0.5.
 
 use std::{
     cell::RefCell,
@@ -134,7 +134,7 @@ impl Household {
         (balances.into(), json!(changes))
     }
 
-    /// Does what the step says and returns the numbers that Kotlin noted for it.
+    /// Does what the step says and returns the numbers that the reference has for it.
     fn perform(&mut self, step: &Value) -> Value {
         match string(&step["action"]) {
             "addAccount" => self.add_account(step),
@@ -521,7 +521,7 @@ fn golden_period(name: &str) -> Option<Period> {
 }
 
 #[test]
-fn the_household_ends_up_as_in_kotlin() {
+fn the_household_ends_up_as_recorded() {
     let mut household = Household::new("engine.json", NoopEmbedder);
     household.compare_steps();
     household.compare_explanations();
@@ -530,10 +530,11 @@ fn the_household_ends_up_as_in_kotlin() {
     household.compare_dashboards();
 }
 
-/// Only decisions are compared: the two versions of ONNX Runtime round differently.
+/// Only decisions are compared: the reference comes from another version of ONNX Runtime, which
+/// rounds differently.
 #[cfg(feature = "bundled-model")]
 #[test]
-fn the_household_ends_up_as_in_kotlin_with_the_embedding_model() {
+fn the_household_ends_up_as_recorded_with_the_embedding_model() {
     let embedder = vault_classification::BundledEmbedder;
     let mut household = Household::new("engine_embeddings.json", embedder);
     household.compare_steps();

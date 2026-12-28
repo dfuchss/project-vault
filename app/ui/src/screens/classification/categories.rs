@@ -293,7 +293,7 @@ fn Confirmations(actions: Actions) -> impl IntoView {
     }
 }
 
-/// The warning of the Kotlin app, with how much is affected.
+/// The warning before deleting, with how much is affected.
 fn delete_body(language: Language, entry: &ManagedCategory) -> String {
     let count = dialogs::category_transactions(language, entry.transaction_count);
     let affected = dialogs::affected(language, &count);

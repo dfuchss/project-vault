@@ -1,5 +1,5 @@
-//! Reads the settings of the Kotlin app: `prefs.properties` (Java properties) and `recent.txt`
-//! (one path per line).
+//! Reads the settings of app versions up to 0.5: `prefs.properties` (Java properties) and
+//! `recent.txt` (one path per line).
 
 use super::StoredSettings;
 use std::collections::HashMap;
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::str::Chars;
 use vault_protocol::{Hint, Language, Theme};
 
-/// The settings the Kotlin app left in `folder`; the defaults for whatever is missing.
+/// The settings an old app version left in `folder`; the defaults for whatever is missing.
 pub(super) fn import(folder: &Path) -> StoredSettings {
     let properties =
         fs::read(folder.join("prefs.properties")).map_or_default(|bytes| parse_properties(&bytes));
@@ -135,7 +135,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_kotlin_settings_are_imported_once_and_left_in_place() {
+    fn the_old_settings_are_imported_once_and_left_in_place() {
         let folder = tempfile::tempdir().unwrap();
         // As `Properties.store` writes them.
         let prefs = b"#Project Vault UI preferences\n#Mon Dec 28 10:00:00 CET 2026\n\

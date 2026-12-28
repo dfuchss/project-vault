@@ -1,7 +1,7 @@
 //! Text extraction from digital (not scanned) PDFs into positioned tokens.
 //!
-//! The templates and the stored content hashes were built on what Apache `PDFBox` extracts, so this
-//! module reproduces its `PDFTextStripper`: the same glyph positions, the same (deliberately
+//! The templates and the content hashes stored in vaults were built on what Apache `PDFBox`
+//! extracts (app versions up to 0.5 used it), so this module reproduces its `PDFTextStripper`: the same glyph positions, the same (deliberately
 //! rough) width of a space, the same handling of overprinted glyphs.
 
 mod font;
