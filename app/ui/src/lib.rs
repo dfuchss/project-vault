@@ -17,6 +17,7 @@ mod picker;
 mod screens;
 mod state;
 mod tauri;
+mod vault_data;
 
 use crate::components::toast::ToastStack;
 use crate::frame::Frame;

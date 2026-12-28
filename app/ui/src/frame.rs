@@ -7,11 +7,12 @@ use crate::components::icon::Icon;
 use crate::i18n::{classification, common, review, shell as texts, use_language};
 use crate::screens::{CurrentScreen, Navigation, Screen};
 use crate::state::{Shell, localized};
+use crate::vault_data::VaultData;
 use leptos::prelude::*;
 
 #[component]
 pub(crate) fn Frame() -> impl IntoView {
-    Navigation::provide();
+    Navigation::provide(VaultData::provide(expect_context::<Shell>()));
     view! {
         <div class="frame">
             <TopBar />
@@ -157,13 +158,14 @@ fn SidebarSections() -> impl IntoView {
 #[component]
 fn NavigationItem(screen: Screen, icon: icondata::Icon, children: Children) -> impl IntoView {
     let navigation = expect_context::<Navigation>();
-    let current = move || navigation.screen.get() == screen;
+    let target = StoredValue::new(screen);
+    let current = move || target.with_value(|target| navigation.screen.with(|open| open == target));
     view! {
         <button
             type="button"
             class="navigation-item"
             aria-current=move || current().then_some("page")
-            on:click=move |_| navigation.screen.set(screen)
+            on:click=move |_| navigation.screen.set(target.get_value())
         >
             <Icon icon />
             <span class="ellipsis">{children()}</span>
