@@ -1,6 +1,7 @@
-//! The About dialog and the updates section of the self-update library.
+//! The About dialog and the sections of the self-update and self-install libraries.
 
 use super::{Language, text};
+use tauri_self_install_leptos::Labels as InstallLabels;
 use tauri_self_update_leptos::Labels;
 
 const APP_NAME: &str = "Project Vault";
@@ -80,6 +81,38 @@ fn german(english: Labels) -> Labels {
     }
 }
 
+/// The texts of the library's installation section. Those of links and file types stay English,
+/// as this app registers none.
+pub(crate) fn install_labels(language: Language) -> InstallLabels {
+    let english = InstallLabels::english(APP_NAME);
+    match language {
+        Language::En => english,
+        Language::De => german_install(english),
+    }
+}
+
+fn german_install(english: InstallLabels) -> InstallLabels {
+    let text = str::to_owned;
+    InstallLabels {
+        title: text("Desktop-Integration"),
+        app_menu: text("Anwendungsmenü"),
+        start_menu: text("Startmenü"),
+        menu_entry: text("Menüeintrag"),
+        not_installed: text("{app} ist noch nicht in deinem {menu}."),
+        installed: text("{app} ist in deinem {menu}."),
+        other_program: text(
+            "Der Eintrag in deinem {menu} startet {program}, nicht diese Version von {app}.",
+        ),
+        unknown_program: text(
+            "Der Eintrag in deinem {menu} startet nicht diese Version von {app}.",
+        ),
+        install: text("Installieren"),
+        update: text("Aktualisieren"),
+        uninstall: text("Deinstallieren"),
+        ..english
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,6 +128,14 @@ mod tests {
         ];
         assert!(same.iter().all(|(english, german)| english == german));
         assert_ne!(english.check_now, german.check_now);
+        assert_eq!(english.app_name, german.app_name);
+    }
+
+    #[test]
+    fn german_installation_has_german_texts() {
+        let (english, german) = (install_labels(Language::En), install_labels(Language::De));
+        assert_ne!(english.title, german.title);
+        assert_ne!(english.not_installed, german.not_installed);
         assert_eq!(english.app_name, german.app_name);
     }
 }

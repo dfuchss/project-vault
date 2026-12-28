@@ -139,7 +139,8 @@ pipeline, balance check or de-duplication.
 
 Ready-made builds for macOS, Windows and Linux are on the
 [releases page](https://github.com/dfuchss/project-vault/releases), with installation notes for each
-system.
+system. The files come without an installer: **About Project Vault** can add the app to the Start menu (Windows) or
+the app menu (Linux), and only when you click.
 
 To build it yourself you need [Rust](https://rustup.rs) through `rustup` (it installs the toolchain
 and the `wasm32-unknown-unknown` target named in `rust-toolchain.toml`), the

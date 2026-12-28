@@ -1,5 +1,5 @@
-/* The About dialog and its button (about.rs). The classes inside .about-updates are those of the
-   self-update library's section. */
+/* The About dialog and its button (about.rs). The classes inside .about-updates and .about-install
+   are those of the sections of the self-update and self-install libraries. */
 
 .about-button { position: relative; display: inline-flex; flex: none; }
 .about-button.update-waits::after {
@@ -12,22 +12,26 @@
 .about-name { font-size: var(--text-lg); font-weight: 600; }
 .about-license { font-size: var(--text-sm); }
 
-.about-updates {
+:is(.about-updates, .about-install) {
   display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4);
   border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface-low);
 }
-.about-updates .updates-title { font-size: var(--text-md); }
-.about-updates .form { display: flex; flex-direction: column; gap: var(--space-3); }
+/* The installation section renders nothing where there is nothing to offer. */
+.about-install:not(:has(*)) { display: none; }
+:is(.updates-title, .install-title) { font-size: var(--text-md); }
+:is(.about-updates, .about-install) .form { display: flex; flex-direction: column; gap: var(--space-3); }
 /* The state and the buttons speak for themselves. */
-.about-updates .flabel { display: none; }
+:is(.about-updates, .about-install) .flabel { display: none; }
 /* The app never checks by itself. The library leaves out the switch when it knows (the status of
    the real updater says so), but its offline status of debug builds does not. */
 .about-updates .toggle { display: none; }
-.about-updates .update-state { overflow-wrap: anywhere; }
-.about-updates .update-state.ready { font-weight: 600; color: var(--accent); }
-.about-updates .update-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.about-updates .note { font-size: var(--text-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
-.about-updates .note.error {
+:is(.update-state, .install-state) { overflow-wrap: anywhere; }
+:is(.update-state, .install-state).ready { font-weight: 600; color: var(--accent); }
+:is(.update-actions, .install-actions) { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* The installation's buttons follow its text within one box. */
+.about-install .fctl { display: flex; flex-direction: column; gap: var(--space-3); }
+:is(.about-updates, .about-install) .note { font-size: var(--text-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+:is(.about-updates, .about-install) .note.error {
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--danger-soft);
   color: var(--on-danger-soft);
 }

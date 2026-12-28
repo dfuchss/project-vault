@@ -27,6 +27,7 @@ test('it opens without a vault and says that the app checks only when asked', as
   await expect(dialog).toContainText('Your finances stay in your vault file on this device.');
   await expect(dialog).toContainText('Not checked yet.');
   await expect(dialog).toContainText('Project Vault never checks by itself.');
+  await expect(dialog).toContainText('Project Vault is not in your app menu yet.');
   await expect(dialog.getByRole('button', { name: ENGLISH.check })).toBeVisible();
   // No switch for automatic checks.
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
@@ -49,6 +50,7 @@ test('it opens over an open vault, in German too', async ({ app }) => {
   const dialog = await openAbout(page, GERMAN);
   await expect(dialog).toContainText('Noch nicht geprüft.');
   await expect(dialog).toContainText('Project Vault sucht nie von selbst.');
+  await expect(dialog).toContainText('Project Vault ist noch nicht in deinem Anwendungsmenü.');
   await expect(dialog.getByRole('button', { name: GERMAN.check })).toBeVisible();
   await expect(dialog).not.toContainText(/Check|Release notes|Not checked/, { useInnerText: true });
   await checkBothThemes(page, 'about-german');

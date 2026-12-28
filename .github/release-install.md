@@ -14,6 +14,9 @@ The files are large because they contain the language model that suggests catego
 
 ## Install
 
+No file needs an installer. Once Project Vault runs, **About Project Vault** can add it to the Start menu (Windows) or the
+app menu (Linux).
+
 ### macOS
 
 > **These builds are only ad-hoc signed**, not signed with an Apple certificate or notarized, so macOS blocks the
