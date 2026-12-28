@@ -14,22 +14,25 @@ name = "project_vault_lib"
 [features]
 # Compiles the embedding model into the program (about 135 MB). Packaging turns it on through
 # `build.features` in tauri.conf.json.
-bundled-model = ["dep:vault-classification", "vault-classification/bundled-model"]
+bundled-model = ["vault-classification/bundled-model"]
 # The browser UI tests' bridge to the app's commands (src/ui_bridge.rs, app/ui-tests). Debug
 # builds only; scripts/check.sh keeps it out of the app.
-ui-bridge = []
+# The demo vaults of the tests are part of it (src/demo).
+ui-bridge = ["dep:jiff", "dep:rust_decimal"]
 
 [dependencies]
+jiff = { workspace = true, optional = true }
+rust_decimal = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-single-instance.workspace = true
 tempfile.workspace = true
-# Only for `bundled-model` so far; the engine will use it.
-vault-classification = { workspace = true, optional = true }
+vault-classification.workspace = true
+vault-engine.workspace = true
 vault-protocol.workspace = true
-vault-store.workspace = true
+vault-quotes.workspace = true
 
 [build-dependencies]
 tauri-build.workspace = true

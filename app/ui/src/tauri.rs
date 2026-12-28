@@ -11,6 +11,9 @@ use wasm_bindgen_futures::JsFuture;
 extern "C" {
     #[wasm_bindgen(js_namespace = ["__TAURI__", "core"], js_name = invoke, catch)]
     fn invoke(command: &str, args: &JsValue) -> Result<Promise, JsValue>;
+
+    #[wasm_bindgen(js_namespace = ["__TAURI__", "event"], js_name = listen, catch)]
+    fn listen_to(event: &str, handler: &js_sys::Function) -> Result<Promise, JsValue>;
 }
 
 fn unexpected(detail: impl std::fmt::Debug) -> CallError {
@@ -58,6 +61,24 @@ pub(crate) async fn call<R: DeserializeOwned>(
         Err(error) => Err(serde_wasm_bindgen::from_value(error.clone())
             .map_or_else(|_| unexpected(error), CallError::Command)),
     }
+}
+
+/// Calls `handler` with the payload of every `event` of the backend, as long as the app runs.
+pub(crate) async fn listen<P: DeserializeOwned + 'static>(
+    event: &str,
+    handler: impl Fn(P) + 'static,
+) -> Result<(), CallError> {
+    let closure = Closure::<dyn Fn(JsValue)>::new(move |message: JsValue| {
+        let payload = Reflect::get(&message, &"payload".into()).map(serde_wasm_bindgen::from_value);
+        if let Ok(Ok(payload)) = payload {
+            handler(payload);
+        }
+    });
+    let promise = listen_to(event, closure.as_ref().unchecked_ref()).map_err(unexpected)?;
+    JsFuture::from(promise).await.map_err(unexpected)?;
+    // The backend may call it until the page goes.
+    closure.forget();
+    Ok(())
 }
 
 /// Typed wrappers of commands: `fn name(argument: Type) -> Output;` becomes an `async fn` that

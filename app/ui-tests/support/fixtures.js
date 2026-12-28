@@ -123,6 +123,16 @@ class App {
     await this.goto('/');
   }
 
+  /** Writes the demo vault `kind` and opens it through the picker. */
+  async openDemo(kind) {
+    const path = this.path(`${kind}.pvault`);
+    await this.bridge.demo(kind, path);
+    this.answerDialog(path);
+    await this.page.getByRole('button', { name: /^(Open…|Öffnen…)$/ }).click();
+    await this.page.getByRole('navigation', { name: 'Navigation' }).waitFor({ timeout: 60_000 });
+    return path;
+  }
+
   /** Errors the page logged so far. */
   errors() {
     return this.bridge.log.filter((line) => /^(page error|console):/.test(line));
@@ -156,6 +166,15 @@ export const test = base.extend({
       await testInfo.attach('commands', { body: JSON.stringify(app.bridge.calls, null, 1) });
     }
     expect(app.errors(), 'errors in the page').toEqual([]);
+  },
+  /** The demo household, open: the path of its file. */
+  demoVault: async ({ app }, use) => {
+    await use(await app.openDemo('demo'));
+  },
+  /** The household with 20,000 more bookings, open. Writing it takes a while. */
+  largeVault: async ({ app }, use, testInfo) => {
+    testInfo.setTimeout(testInfo.timeout + 180_000);
+    await use(await app.openDemo('large'));
   },
 });
 

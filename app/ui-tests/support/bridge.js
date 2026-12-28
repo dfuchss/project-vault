@@ -73,6 +73,8 @@ export class Bridge {
   #pending = new Map();
   #eventHandlers = [];
   #ready;
+  /** The events forwarded already, so that a page loaded again does not get them twice. */
+  #listening = new Map();
   /** Why the app is gone, once it is. */
   #exited = null;
   #stopping = false;
@@ -176,7 +178,15 @@ export class Bridge {
   }
 
   listen(window, event) {
-    return this.#send({ window, listen: event });
+    const key = `${window} ${event}`;
+    if (!this.#listening.has(key)) this.#listening.set(key, this.#send({ window, listen: event }));
+    return this.#listening.get(key);
+  }
+
+  /** Writes the demo vault `kind` (`demo` or `large`, see app/src-tauri/src/demo) to `path`. */
+  async demo(kind, path) {
+    const answer = await this.#send({ window: 'main', demo: kind, path });
+    if ('error' in answer) throw new Error(answer.error);
   }
 
   onEvent(handler) {

@@ -54,7 +54,7 @@ impl Picker {
             let result = choose.await;
             self.busy.set(false);
             match result {
-                Ok(Some(vault)) => self.shell.vault.set(Some(vault)),
+                Ok(Some(vault)) => self.shell.opened(vault),
                 Ok(None) => {}
                 Err(error) => self.error.set(Some(error)),
             }

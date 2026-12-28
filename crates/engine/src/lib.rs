@@ -30,4 +30,4 @@ mod vectors;
 pub use accounts::account_offers;
 pub use engine::Engine;
 pub use error::EngineResult;
-pub use export::EXPORT_COLUMNS;
+pub use vault_protocol::EXPORT_COLUMNS;

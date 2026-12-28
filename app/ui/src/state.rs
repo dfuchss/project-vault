@@ -4,8 +4,10 @@
 use crate::api::{self, CallError, Hint, OpenVault, Settings, Theme};
 use crate::components::toast::Toasts;
 use crate::i18n::{Language, errors, use_language};
+use crate::tauri;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use vault_protocol::{EMBEDDER_EVENT, EmbedderStatus, PROGRESS_EVENT, Progress};
 
 #[derive(Clone, Copy)]
 pub(crate) struct Shell {
@@ -14,6 +16,11 @@ pub(crate) struct Shell {
     pub settings: RwSignal<Settings>,
     pub vault: RwSignal<Option<OpenVault>>,
     pub toasts: Toasts,
+    /// The latest progress of a long command. Whoever starts one sets it to None before and
+    /// after.
+    pub progress: RwSignal<Option<Progress>>,
+    /// Whether suggestions by meaning work; None while the model is loading.
+    pub embedder_available: RwSignal<Option<bool>>,
 }
 
 impl Shell {
@@ -24,6 +31,8 @@ impl Shell {
             settings: RwSignal::new(Settings::default()),
             vault: RwSignal::new(None),
             toasts: Toasts::provide(),
+            progress: RwSignal::new(None),
+            embedder_available: RwSignal::new(None),
         };
         let language = Memo::new(move |_| shell.settings.with(|settings| settings.language));
         provide_context::<Signal<Language>>(language.into());
@@ -35,14 +44,41 @@ impl Shell {
 
     /// Fetches the settings and the vault that was open at the last exit.
     pub(crate) fn load(self) {
+        self.listen_to_backend();
         spawn_local(async move {
             if let Some(settings) = self.report(api::settings().await) {
                 self.settings.set(settings);
             }
-            if let Some(vault) = self.report(api::vault_status().await) {
-                self.vault.set(vault);
+            if let Some(Some(vault)) = self.report(api::vault_status().await) {
+                self.opened(vault);
             }
             self.loaded.set(true);
+        });
+    }
+
+    fn listen_to_backend(self) {
+        spawn_local(async move {
+            let progress = move |progress| self.progress.set(Some(progress));
+            self.report(tauri::listen(PROGRESS_EVENT, progress).await);
+            let embedder = move |status: EmbedderStatus| {
+                self.embedder_available.set(Some(status.available));
+            };
+            self.report(tauri::listen(EMBEDDER_EVENT, embedder).await);
+        });
+    }
+
+    /// Shows the vault that the backend has opened.
+    pub(crate) fn opened(self, vault: OpenVault) {
+        if let Some(error) = vault.settings_error.clone() {
+            self.report(Err::<(), _>(CallError::Command(error)));
+        }
+        self.vault.set(Some(vault));
+        // The event of a model loaded before the page listened is gone, so ask too.
+        self.embedder_available.set(None);
+        spawn_local(async move {
+            if let Some(available) = self.report(api::embedding_available().await) {
+                self.embedder_available.set(Some(available));
+            }
         });
     }
 
@@ -86,14 +122,16 @@ impl Shell {
 
     pub(crate) fn close_vault(self) {
         spawn_local(async move {
-            if self.report(api::close_vault().await).is_none() {
+            // The vault may be closed even if that could not be remembered.
+            self.report(api::close_vault().await);
+            let Some(vault) = self.report(api::vault_status().await) else {
                 return;
-            }
+            };
             // The list of recent vaults changed when this one was opened.
             if let Some(settings) = self.report(api::settings().await) {
                 self.settings.set(settings);
             }
-            self.vault.set(None);
+            self.vault.set(vault);
         });
     }
 }

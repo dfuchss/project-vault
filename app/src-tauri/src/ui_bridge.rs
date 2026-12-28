@@ -5,7 +5,9 @@
 //!
 //! The protocol is one JSON object per line, with no network socket at all. On stdin:
 //! - `{"id": 1, "window": "main", "cmd": "settings", "args": {...}}` calls a command,
-//! - `{"id": 2, "window": "main", "listen": "import-progress"}` forwards an event.
+//! - `{"id": 2, "window": "main", "listen": "progress"}` forwards an event,
+//! - `{"id": 3, "window": "main", "demo": "demo", "path": "/…/demo.pvault"}` writes a demo vault
+//!   there (`"demo"` or `"large"`, see `src/demo`), without opening it.
 //!
 //! On stdout, each line starting with [`PREFIX`]:
 //! - `{"ready": true}` once requests are answered,
@@ -19,6 +21,7 @@ compile_error!("the UI test bridge (feature ui-bridge) is for debug builds only"
 
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
+use std::path::Path;
 use tauri::ipc::{CallbackFn, InvokeBody, InvokeError, InvokeResponse, InvokeResponseBody};
 use tauri::webview::InvokeRequest;
 use tauri::{AppHandle, Listener, Manager, Url};
@@ -27,7 +30,12 @@ use tauri::{AppHandle, Listener, Manager, Url};
 const PREFIX: &str = "@vault-bridge ";
 
 /// Commands that would show native dialogs on the test machine; the test runner answers them.
-const REFUSED: &[&str] = &["choose_new_vault", "choose_vault"];
+const REFUSED: &[&str] = &[
+    "choose_new_vault",
+    "choose_vault",
+    "choose_statements",
+    "choose_export_target",
+];
 
 /// One request line.
 #[derive(Debug, PartialEq)]
@@ -37,6 +45,9 @@ struct Request {
     cmd: Option<String>,
     args: Value,
     listen: Option<String>,
+    /// The kind of demo vault to write, and where.
+    demo: Option<String>,
+    path: Option<String>,
 }
 
 impl Request {
@@ -49,6 +60,8 @@ impl Request {
             window: text(&value, "window").ok_or("no window")?,
             cmd: text(&value, "cmd"),
             listen: text(&value, "listen"),
+            demo: text(&value, "demo"),
+            path: text(&value, "path"),
             args: value.get_mut("args").map_or(Value::Null, Value::take),
         })
     }
@@ -76,6 +89,10 @@ fn handle(app: &AppHandle, request: Request) {
         send(&json!({ "id": id, "error": format!("no window {}", request.window) }));
         return;
     };
+    if let Some(kind) = request.demo {
+        write_demo(id, kind, request.path);
+        return;
+    }
     if let Some(event) = request.listen {
         let label = request.window.clone();
         let name = event.clone();
@@ -127,6 +144,19 @@ fn handle(app: &AppHandle, request: Request) {
     }
 }
 
+/// Writes a demo vault on a thread of its own, as the large one takes a while.
+fn write_demo(id: u64, kind: String, path: Option<String>) {
+    std::thread::spawn(move || {
+        let written = path
+            .ok_or_else(|| "a demo vault needs a path".to_owned())
+            .and_then(|path| crate::demo::write(&kind, Path::new(&path)));
+        send(&match written {
+            Ok(()) => json!({ "id": id, "ok": null }),
+            Err(error) => json!({ "id": id, "error": error }),
+        });
+    });
+}
+
 /// The line answering request `id` with `response`.
 fn answer(id: u64, response: InvokeResponse) -> Value {
     match response {
@@ -165,9 +195,9 @@ mod tests {
         let call = Request::parse(r#"{"id":1,"window":"main","cmd":"settings"}"#).expect("call");
         assert_eq!(call.cmd.as_deref(), Some("settings"));
         assert_eq!(call.args, Value::Null);
-        let listen = Request::parse(r#"{"id":2,"window":"main","listen":"import-progress"}"#)
-            .expect("listen");
-        assert_eq!(listen.listen.as_deref(), Some("import-progress"));
+        let listen =
+            Request::parse(r#"{"id":2,"window":"main","listen":"progress"}"#).expect("listen");
+        assert_eq!(listen.listen.as_deref(), Some("progress"));
         assert!(Request::parse(r#"{"window":"main"}"#).is_err());
     }
 }

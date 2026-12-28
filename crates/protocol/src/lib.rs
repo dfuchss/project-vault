@@ -9,8 +9,10 @@ mod dashboard;
 mod depot;
 mod domain;
 mod error;
+mod events;
 mod explanation;
 mod imports;
+mod shell;
 mod transactions;
 mod typed_input;
 
@@ -38,6 +40,7 @@ pub use domain::{
     allowed_kinds_for_amount, category_allowed_for_amount,
 };
 pub use error::{CommandError, InputField, Item};
+pub use events::{EMBEDDER_EVENT, EmbedderStatus, PROGRESS_EVENT};
 pub use explanation::{
     AccountDefault, DecisionOutcome, EmbeddingDetails, EmbeddingStep, ExplainRequest,
     ExplanationView, MatchingRule, MergeStep, MergeVerdict, ModelState, Proposal, RuleVerdict,
@@ -48,9 +51,10 @@ pub use imports::{
     ImportWarning, PreviewContent, PreviewPosition, PreviewTransaction, Progress, ProgressStage,
     StatementCheck,
 };
+pub use shell::{Hint, Language, OpenVault, RecentVault, Settings, Theme};
 pub use transactions::{
-    BulkAssignment, CategoryFilter, CorrectionOutcome, ListFilter, PreviousCategory, Selection,
-    SortOrder, TransactionDetails, TransactionRow, has_reviewable, initial_review_filter,
-    months_of, pending_count,
+    BulkAssignment, CategoryFilter, CorrectionOutcome, EXPORT_COLUMNS, ListFilter,
+    PreviousCategory, Selection, SortOrder, TransactionDetails, TransactionRow, has_reviewable,
+    initial_review_filter, months_of, pending_count,
 };
 pub use typed_input::{parse_amount, parse_date};

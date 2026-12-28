@@ -1,24 +1,25 @@
 //! Reads the settings of the Kotlin app: `prefs.properties` (Java properties) and `recent.txt`
 //! (one path per line).
 
-use super::{Hint, Language, Settings, Theme};
+use super::StoredSettings;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::Chars;
+use vault_protocol::{Hint, Language, Theme};
 
 /// The settings the Kotlin app left in `folder`; the defaults for whatever is missing.
-pub(super) fn import(folder: &Path) -> Settings {
+pub(super) fn import(folder: &Path) -> StoredSettings {
     let properties =
         fs::read(folder.join("prefs.properties")).map_or_default(|bytes| parse_properties(&bytes));
     let recent = fs::read_to_string(folder.join("recent.txt")).unwrap_or_default();
     settings_from(&properties, &recent)
 }
 
-fn settings_from(properties: &HashMap<String, String>, recent: &str) -> Settings {
+fn settings_from(properties: &HashMap<String, String>, recent: &str) -> StoredSettings {
     let value = |key: &str| properties.get(key).map(String::as_str);
     let dismissed = |key: &str| value(key).is_some_and(|text| text == "true");
-    Settings {
+    StoredSettings {
         theme: match value("theme.mode") {
             Some("LIGHT") => Theme::Light,
             Some("DARK") => Theme::Dark,
@@ -150,7 +151,7 @@ mod tests {
         let office = PathBuf::from("/vaults/Büro 😀.pvault");
         assert_eq!(
             store.get(),
-            &Settings {
+            &StoredSettings {
                 theme: Theme::Dark,
                 language: Language::De,
                 dismissed_hints: vec![Hint::Profiles],

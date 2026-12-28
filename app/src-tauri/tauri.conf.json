@@ -25,6 +25,7 @@
     "copyright": "Copyright © 2026 Dominik Fuchß",
     "homepage": "https://github.com/dfuchss/project-vault",
     "license": "GPL-3.0-or-later",
+    "licenseFile": "../../LICENSE.md",
     "category": "Finance",
     "shortDescription": "Local-first personal finance",
     "longDescription": "A local-first, privacy-first personal finance analyzer.",

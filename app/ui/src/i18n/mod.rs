@@ -19,36 +19,7 @@ pub(crate) mod shell;
 pub(crate) mod transactions;
 
 use leptos::prelude::*;
-use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Language {
-    #[default]
-    En,
-    De,
-}
-
-impl Language {
-    /// The language tag for the `lang` attribute of the page.
-    pub(crate) const fn tag(self) -> &'static str {
-        self.pick("en", "de")
-    }
-
-    pub(crate) const fn next(self) -> Self {
-        match self {
-            Self::En => Self::De,
-            Self::De => Self::En,
-        }
-    }
-
-    pub(crate) const fn pick(self, english: &'static str, german: &'static str) -> &'static str {
-        match self {
-            Self::En => english,
-            Self::De => german,
-        }
-    }
-}
+pub use vault_protocol::Language;
 
 /// The language the UI is shown in. English outside the app's context, as in tests.
 pub(crate) fn use_language() -> Signal<Language> {

@@ -4026,6 +4026,8 @@ dependencies = [
 name = "project-vault"
 version = "0.6.0"
 dependencies = [
+ "jiff",
+ "rust_decimal",
  "serde",
  "serde_json",
  "tauri",
@@ -4034,8 +4036,9 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tempfile",
  "vault-classification",
+ "vault-engine",
  "vault-protocol",
- "vault-store",
+ "vault-quotes",
 ]
 
 [[package]]

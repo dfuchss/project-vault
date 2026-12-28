@@ -4,16 +4,13 @@
 use std::{collections::HashMap, fs, path::Path};
 
 use jiff::civil::Date;
-use vault_protocol::CommandError;
+use vault_protocol::{CommandError, EXPORT_COLUMNS};
 use vault_store::{Transaction, Vault};
 
 use crate::{Engine, EngineResult, error::StepResult, lookup::transaction};
 
 /// Without it, a German Excel reads the file as Latin-1 and garbles every umlaut.
 const BYTE_ORDER_MARK: &str = "\u{feff}";
-
-/// How many columns an export has.
-pub const EXPORT_COLUMNS: usize = 8;
 
 impl Engine {
     /// Writes transactions to a CSV file, in the order given. The `columns` are the titles of

@@ -1,36 +1,29 @@
-//! Choosing, creating, opening and closing the vault file. A thin layer over `vault-store`.
+//! Choosing, creating, opening and closing the vault file.
 
-use crate::error::{CommandResult, vault_error};
+use crate::error::CommandResult;
 use crate::state::AppState;
-use serde::Serialize;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, State};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::{DialogExt, FilePath};
-use vault_store::{StoreError, Vault};
+use vault_classification::Embedder;
+use vault_engine::{Engine, EngineResult};
+use vault_protocol::{EMBEDDER_EVENT, EmbedderStatus, OpenVault};
 
 const EXTENSION: &str = "pvault";
-const BASE_CURRENCY: &str = "EUR";
 
-/// The open vault as the UI shows it.
-#[derive(Debug, PartialEq, Eq, Serialize)]
-pub(crate) struct OpenVault {
-    path: PathBuf,
-    /// The file name with its extension.
-    name: String,
-}
+/// How a vault is opened: [`Engine::open`] or [`Engine::create`].
+type Opening = fn(&Path, Arc<dyn Embedder>) -> EngineResult<Engine>;
 
-impl OpenVault {
-    fn new(path: &Path) -> Self {
-        Self {
-            path: path.to_owned(),
-            name: file_name(path),
-        }
+fn described(engine: &Engine) -> OpenVault {
+    let path = engine.path();
+    OpenVault {
+        path: path.to_string_lossy().into_owned(),
+        name: path
+            .file_name()
+            .map_or_default(|name| name.to_string_lossy().into_owned()),
+        settings_error: None,
     }
-}
-
-fn file_name(path: &Path) -> String {
-    path.file_name()
-        .map_or_default(|name| name.to_string_lossy().into_owned())
 }
 
 /// Asks where to create a vault; None if the user cancels.
@@ -57,7 +50,7 @@ pub(crate) fn choose_vault(app: AppHandle, title: String) -> Option<PathBuf> {
         .and_then(local_path)
 }
 
-fn local_path(file: FilePath) -> Option<PathBuf> {
+pub(crate) fn local_path(file: FilePath) -> Option<PathBuf> {
     file.into_path().ok()
 }
 
@@ -73,58 +66,86 @@ fn with_extension(path: PathBuf) -> PathBuf {
 
 /// Creates a vault at `path` and opens it. An existing vault there is opened, never replaced.
 #[tauri::command(async)]
-pub(crate) fn create_vault(state: State<'_, AppState>, path: PathBuf) -> CommandResult<OpenVault> {
-    open_with(&state, &path, |path| {
-        match Vault::create(path, BASE_CURRENCY) {
-            Err(StoreError::AlreadyExists) => Vault::open(path),
-            other => other,
-        }
-    })
-}
-
-#[tauri::command(async)]
-pub(crate) fn open_vault(state: State<'_, AppState>, path: PathBuf) -> CommandResult<OpenVault> {
-    open_with(&state, &path, Vault::open)
-}
-
-fn open_with(
-    state: &AppState,
-    path: &Path,
-    open: impl FnOnce(&Path) -> Result<Vault, StoreError>,
+pub(crate) fn create_vault(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: PathBuf,
 ) -> CommandResult<OpenVault> {
-    let mut current = state.vault();
-    let vault = open(path).map_err(|error| vault_error(&error, file_name(path)))?;
-    let opened = OpenVault::new(vault.path());
-    // A vault that opened is worth more than remembering it.
-    let _ = state.update_settings(|settings| settings.vault_opened(&opened.path));
-    *current = Some(vault);
+    let opened = open_with(&state, &path, Engine::create)?;
+    warm_up(&app, state.embedder());
     Ok(opened)
 }
 
-/// Closes the vault; the next start shows the picker.
+#[tauri::command(async)]
+pub(crate) fn open_vault(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: PathBuf,
+) -> CommandResult<OpenVault> {
+    let opened = open_with(&state, &path, Engine::open)?;
+    warm_up(&app, state.embedder());
+    Ok(opened)
+}
+
+/// A failure keeps the vault that was open before.
+fn open_with(state: &AppState, path: &Path, open: Opening) -> CommandResult<OpenVault> {
+    let _switching = state.switching();
+    let engine = open(path, state.embedder())?;
+    // The UI tests see the same day every time, the one of the demo vaults.
+    #[cfg(feature = "ui-bridge")]
+    let engine = engine.with_today(crate::demo::TODAY);
+    let mut opened = described(&engine);
+    // A vault that opened is worth more than remembering it.
+    opened.settings_error = state
+        .update_settings(|settings| settings.vault_opened(engine.path()))
+        .err();
+    state.replace_engine(Some(Arc::new(engine)));
+    Ok(opened)
+}
+
+/// Loads the embedding model in the background, which takes seconds, and tells the UI.
+pub(crate) fn warm_up(app: &AppHandle, embedder: Arc<dyn Embedder>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let status = EmbedderStatus {
+            available: embedder.available(),
+        };
+        // Without a window there is nobody to tell.
+        let _ = app.emit_to(crate::window::MAIN_WINDOW, EMBEDDER_EVENT, status);
+    });
+}
+
+/// Closes the vault; the next start shows the picker. Commands that still run finish first.
 #[tauri::command(async)]
 pub(crate) fn close_vault(state: State<'_, AppState>) -> CommandResult<()> {
-    let Some(vault) = state.vault().take() else {
+    close(&state)
+}
+
+fn close(state: &AppState) -> CommandResult<()> {
+    let _switching = state.switching();
+    let Some(engine) = state.replace_engine(None) else {
         return Ok(());
     };
-    let name = file_name(vault.path());
-    vault.close().map_err(|error| vault_error(&error, name))?;
-    state.update_settings(|settings| settings.last_vault = None)
+    // A command that still works with it closes it when it is done.
+    let closed = Arc::into_inner(engine).map_or(Ok(()), Engine::close);
+    state.update_settings(|settings| settings.last_vault = None)?;
+    closed
 }
 
 /// The open vault, if any.
 #[tauri::command(async)]
 pub(crate) fn vault_status(state: State<'_, AppState>) -> Option<OpenVault> {
-    state
-        .vault()
-        .as_ref()
-        .map(|vault| OpenVault::new(vault.path()))
+    let mut opened = described(&*state.engine().ok()?);
+    opened.settings_error = state.take_warning();
+    Some(opened)
 }
 
 /// Opens the vault that was open when the app quit. If that fails, the picker shows instead.
 pub(crate) fn reopen_last(state: &AppState) {
-    if let Some(path) = state.settings().last_vault {
-        let _ = open_with(state, &path, Vault::open);
+    if let Some(path) = state.settings().last_vault
+        && let Ok(opened) = open_with(state, &path, Engine::open)
+    {
+        state.warn(opened.settings_error);
     }
 }
 
@@ -132,6 +153,7 @@ pub(crate) fn reopen_last(state: &AppState) {
 mod tests {
     use super::*;
     use crate::settings::SettingsStore;
+    use std::fs;
     use vault_protocol::CommandError;
 
     fn state(folder: &Path) -> AppState {
@@ -143,13 +165,13 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("household.pvault");
         let before = state(folder.path());
-        let opened = open_with(&before, &path, |path| Vault::create(path, BASE_CURRENCY)).unwrap();
+        let opened = open_with(&before, &path, Engine::create).unwrap();
         assert_eq!(opened.name, "household.pvault");
         drop(before);
         let after = state(folder.path());
         reopen_last(&after);
-        assert!(after.vault().is_some());
-        assert_eq!(after.settings().recent_vaults, [opened.path]);
+        assert!(after.engine().is_ok());
+        assert_eq!(after.settings().recent_vaults, [PathBuf::from(opened.path)]);
     }
 
     #[test]
@@ -157,15 +179,41 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let state = state(folder.path());
         let path = folder.path().join("first.pvault");
-        open_with(&state, &path, |path| Vault::create(path, BASE_CURRENCY)).unwrap();
-        let missing = open_with(&state, &folder.path().join("missing.pvault"), Vault::open);
+        open_with(&state, &path, Engine::create).unwrap();
+        let missing = open_with(&state, &folder.path().join("missing.pvault"), Engine::open);
         assert_eq!(
             missing,
             Err(CommandError::VaultNotFound {
                 name: "missing.pvault".to_owned()
             })
         );
-        assert!(state.vault().is_some());
+        assert!(state.engine().is_ok());
+    }
+
+    #[test]
+    fn a_vault_that_cannot_be_remembered_opens_with_a_warning() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(folder.path().join("settings"), "a file, not a folder").unwrap();
+        let state = state(folder.path());
+        let path = folder.path().join("household.pvault");
+        let opened = open_with(&state, &path, Engine::create).unwrap();
+        assert!(matches!(
+            opened.settings_error,
+            Some(CommandError::SettingsNotSaved { .. })
+        ));
+        assert!(state.engine().is_ok());
+    }
+
+    #[test]
+    fn a_vault_in_use_closes_when_the_last_command_is_done() {
+        let folder = tempfile::tempdir().unwrap();
+        let state = state(folder.path());
+        let path = folder.path().join("household.pvault");
+        open_with(&state, &path, Engine::create).unwrap();
+        let running = state.engine().unwrap();
+        close(&state).unwrap();
+        assert!(matches!(state.engine(), Err(CommandError::NoVaultOpen)));
+        assert!(running.overview().is_ok());
     }
 
     #[test]

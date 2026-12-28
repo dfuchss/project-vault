@@ -29,6 +29,9 @@ pub struct TransactionRow {
     pub suggested_category_id: Option<String>,
 }
 
+/// How many columns a CSV export has, and so how many titles it needs.
+pub const EXPORT_COLUMNS: usize = 8;
+
 /// What the inspector shows beyond the row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TransactionDetails {
