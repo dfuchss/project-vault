@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
 ### Added
 
 - About Project Vault shows the version and the third-party notices, and installs updates. The app never looks for them by itself, only when you click **Check now**
@@ -27,4 +29,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Identical transactions within one statement, such as two equal payments at the same shop on one day, are all imported; so far only the first was kept. Importing an old statement again adds the missing ones
 - Files chosen together are also compared with each other, so a CSV export and a PDF of the same period no longer count twice
 
-[Unreleased]: https://github.com/dfuchss/project-vault/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/dfuchss/project-vault/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/dfuchss/project-vault/compare/v0.5.0...v0.6.0
