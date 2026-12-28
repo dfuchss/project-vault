@@ -1,6 +1,6 @@
-//! The About dialog: name, version, what the app does with the network, the updates and the
-//! third-party notices. Its button in the top bar shows a dot while an update waits; on macOS the
-//! menu bar opens it, too.
+//! The About dialog: name, version, what the app does with the network, the updates, the
+//! installation and the third-party notices. Its button in the top bar shows a dot while an
+//! update waits; on macOS the menu bar opens it, too.
 
 use crate::api;
 use crate::components::button::{Button, ButtonKind, IconButton};
@@ -12,6 +12,10 @@ use crate::tauri;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde::de::IgnoredAny;
+use tauri_self_install_leptos::{
+    InstallState, MenuEntryState, SelfInstallSection, provide_offline_self_install,
+    provide_self_install,
+};
 use tauri_self_update_leptos::{UpdateStatus, UpdatesSection, use_update_status};
 use vault_protocol::ABOUT_EVENT;
 
@@ -29,11 +33,12 @@ const NOTICES: &str = concat!(
 pub(crate) struct About(RwSignal<bool>);
 
 impl About {
-    /// Provides the dialog's state and the updater's status as contexts.
+    /// Provides the dialog's state, the updater's status and the installer as contexts.
     pub(crate) fn provide(shell: Shell) {
         let open = RwSignal::new(false);
         provide_context(Self(open));
         provide_update_status();
+        provide_installer();
         spawn_local(async move {
             let show = move |_: IgnoredAny| open.set(true);
             shell.report(tauri::listen(ABOUT_EVENT, show).await);
@@ -48,6 +53,19 @@ fn provide_update_status() {
         tauri_self_update_leptos::provide_offline_update_status();
     } else {
         tauri_self_update_leptos::provide_update_status();
+    }
+}
+
+/// Debug builds, and with them the UI tests, install nothing: they show the state of an app that
+/// is not installed and never ask the backend.
+fn provide_installer() {
+    if cfg!(debug_assertions) {
+        provide_offline_self_install(InstallState {
+            menu_entry: Some(MenuEntryState::NotInstalled),
+            ..InstallState::default()
+        });
+    } else {
+        provide_self_install();
     }
 }
 
@@ -82,6 +100,7 @@ pub(crate) fn AboutDialog() -> impl IntoView {
             <AppIdentity />
             <p>{localized(texts::privacy)}</p>
             <Updates />
+            <Installation />
             <Notices />
             <Actions close />
         </Modal>
@@ -110,6 +129,17 @@ fn Updates() -> impl IntoView {
         <section class="about-updates">
             {move || view! { <UpdatesSection labels=texts::update_labels(language.get()) /> }}
             <p class="note">{localized(texts::checks_when_asked)}</p>
+        </section>
+    }
+}
+
+/// The section of the self-install library, empty where there is nothing to offer.
+#[component]
+fn Installation() -> impl IntoView {
+    let language = use_language();
+    view! {
+        <section class="about-install">
+            {move || view! { <SelfInstallSection labels=texts::install_labels(language.get()) /> }}
         </section>
     }
 }

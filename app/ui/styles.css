@@ -195,16 +195,16 @@ input { font: inherit; color: inherit; }
 }
 
 /* ---------------------------------------------------------------- Buttons */
-/* `.btn` are the buttons of the self-update library in the About dialog. */
-.button, .about-updates .btn {
+/* `.btn` are the buttons of the self-update and self-install libraries in the About dialog. */
+.button, :is(.about-updates, .about-install) .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--control); padding: 0 var(--space-4); border-radius: var(--radius-md);
   border-color: var(--outline); background: var(--surface); font-weight: 500; white-space: nowrap;
   transition: background-color var(--duration), box-shadow var(--duration), filter var(--duration);
 }
-.button:hover:not(:disabled), .about-updates .btn:hover:not(:disabled) { background: var(--surface-high); }
-.button.primary, .about-updates .btn.primary { border-color: transparent; background: var(--accent-sweep) border-box; color: var(--on-accent); }
-.button.primary:hover:not(:disabled), .about-updates .btn.primary:hover:not(:disabled) {
+.button:hover:not(:disabled), :is(.about-updates, .about-install) .btn:hover:not(:disabled) { background: var(--surface-high); }
+.button.primary, :is(.about-updates, .about-install) .btn.primary { border-color: transparent; background: var(--accent-sweep) border-box; color: var(--on-accent); }
+.button.primary:hover:not(:disabled), :is(.about-updates, .about-install) .btn.primary:hover:not(:disabled) {
   background: var(--accent-sweep) border-box; filter: brightness(1.06); box-shadow: 0 4px 14px rgba(15, 92, 104, .35);
 }
 .button.danger { border-color: color-mix(in srgb, var(--danger) 50%, transparent); color: var(--danger); }

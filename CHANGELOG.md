@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- About Project Vault can install the app when you ask it to: it adds Project Vault to the Start menu (Windows) or the app menu (Linux)
+
+### Changed
+
+- Linux: the window's app id (Wayland) and class (X11) are now `org.fuchss.projectvault`, so the desktop matches the window to the menu entry; adjust window rules or own desktop entries that name `project-vault`
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

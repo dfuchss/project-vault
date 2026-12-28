@@ -10,6 +10,7 @@ mod error;
 #[cfg(target_os = "macos")]
 mod menu;
 mod preferences;
+mod self_install;
 mod settings;
 mod state;
 #[cfg(feature = "ui-bridge")]
@@ -34,6 +35,9 @@ pub fn run() {
     {
         std::process::exit(exit_code);
     }
+    let context = tauri::generate_context!();
+    // Before the first window exists, so that the desktop matches it to the menu entry.
+    tauri_plugin_self_install::set_app_id(&context.config().identifier);
     with_plugins(Builder::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
@@ -106,7 +110,7 @@ pub fn run() {
             commands::files::choose_export_target,
             updates::open_repository,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .unwrap_or_else(|error| panic!("error while starting Project Vault: {error}"))
         .run(|app, event| {
             if let RunEvent::Exit = event {
@@ -123,8 +127,8 @@ fn quitting(app: &AppHandle) {
     }
 }
 
-/// Adds the plugins, which are used from Rust only. The updater follows in [`setup`], as it needs
-/// the settings folder.
+/// Adds the plugins, which are used from Rust only. Those with commands for the page follow in
+/// [`setup`]; the updater needs the settings folder.
 fn with_plugins(builder: Builder<Wry>) -> Builder<Wry> {
     let builder = builder.plugin(tauri_plugin_dialog::init());
     // UI test runs may run next to the real app.
@@ -150,6 +154,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     let folder = settings_folder(app)?;
     updates::add_updater(app.handle(), &folder)?;
+    app.handle().plugin(self_install::plugin())?;
     let state = AppState::new(SettingsStore::load(folder));
     vault::reopen_last(&state);
     let settings = state.settings();
@@ -216,14 +221,15 @@ mod tests {
             .map(|permission| permission["allow-".len()..].replace('-', "_"))
             .collect();
         assert_eq!(handler, granted);
-        // All the page takes from Tauri and the plugins: events, and the updater's status and
-        // commands.
+        // All the page takes from Tauri and the plugins: events, the updater's status and
+        // commands, and those of the installer.
         assert_eq!(
             foreign,
             [
                 "core:event:allow-listen",
                 "core:event:allow-unlisten",
-                "self-update:default"
+                "self-update:default",
+                "self-install:default"
             ]
         );
     }

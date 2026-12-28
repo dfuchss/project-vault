@@ -48,5 +48,6 @@ These are used as dependencies and retain their own licenses:
 - **Leptos** — user interface — MIT
 - **Lucide** — icons — ISC
 - **tauri-self-update** — updates of the app — MIT
+- **tauri-self-install** — installation into the desktop — MIT
 
 See each project's distribution for the authoritative license text.
