@@ -22,6 +22,15 @@ Citations:
 >
 > Wang et al., *Text Embeddings by Weakly-Supervised Contrastive Pre-training*, arXiv:2212.03533, 2022.
 
+## Bundled font data
+
+The Rust import (`crates/import/data`) contains data that PDF text extraction needs:
+
+- **Adobe Glyph List** (`glyphlist.txt`) — BSD-3-Clause, © Adobe; license text in the file. The
+  additions in `glyphlist_additional.txt` come from Apache PDFBox (Apache-2.0).
+- **Widths of the PDF standard fonts** (`standard_fonts.txt`) — extracted from the Adobe Font Metrics,
+  © Adobe; notice in the file.
+
 ## Key runtime libraries
 
 These are used as dependencies (not redistributed as source) and retain their own licenses:
@@ -29,6 +38,8 @@ These are used as dependencies (not redistributed as source) and retain their ow
 | Component | Purpose | License |
 |---|---|---|
 | Apache PDFBox | PDF text extraction | Apache-2.0 |
+| lopdf (Rust) | PDF parsing | MIT |
+| ttf-parser (Rust) | embedded fonts of PDFs | MIT or Apache-2.0 |
 | ONNX Runtime (`com.microsoft.onnxruntime`) | runs the embedding model | MIT |
 | DJL HuggingFace tokenizers (`ai.djl.huggingface:tokenizers`) | tokenization for the model | Apache-2.0 |
 | SQLDelight + `sqlite-jdbc` | persistence / vault | Apache-2.0 |

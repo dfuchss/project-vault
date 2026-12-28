@@ -18,6 +18,19 @@ vault-classification = { path = "crates/classification" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+jiff = { version = "1", default-features = false, features = ["std"] }
+lopdf = { version = "0.48", default-features = false }
+regex = "1"
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+sha2 = "0.11"
+ttf-parser = { version = "0.25", default-features = false, features = ["std", "glyph-names"] }
+indexmap = "2"
+# Pinned exactly: release candidates break their API, and the version decides which ONNX Runtime is linked.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls"] }
+tokenizers = { version = "1.0.1", default-features = false, features = ["convert", "normalizers", "regex", "unigram"] }
+unicode-normalization = "0.1"
+unicode-properties = { version = "0.1", default-features = false, features = ["general-category"] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 # Keep target/ small: line tables are enough for backtraces in our own crates, and
 # dependencies need no debug info at all.
