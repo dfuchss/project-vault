@@ -24,7 +24,7 @@ The tag is `vX.Y.Z` and equals `version` in the workspace `Cargo.toml` (`tauri.c
 
 - **The embedding model** (about 135 MB) is compiled in: `build.features` in `tauri.conf.json` turns on `bundled-model` for every `cargo tauri build`. The build downloads it from Hugging Face at a fixed commit and checks its SHA-256, unless it lies in `models/multilingual-e5-small`. ONNX Runtime comes prebuilt with `ort`. There is none for Intel Macs, so that build has no suggestions by meaning.
 - **The notices** (`THIRD_PARTY_NOTICES.md` and the license of the model) are compiled into the UI and shown in About Project Vault, so the single-file builds carry them, too.
-- **The Mac signature** is ad hoc (`signingIdentity` `-` in `tauri.conf.json`). It covers the whole bundle; the one the linker makes covers only the program, and macOS may then call a downloaded app damaged.
+- **The Mac signature** is ad hoc and made by the shared workflow. It covers the whole bundle; the one the linker makes covers only the program, and macOS may then call a downloaded app damaged.
 - **Oldest systems:** macOS 14 (`minimumSystemVersion`, which the Tauri CLI also makes the deployment target). Linux needs the glibc of the build machine, Ubuntu 24.04: 2.39. Windows needs the WebView2 Runtime and the Visual C++ Redistributable.
 
 ## Building a release
