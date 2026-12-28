@@ -1,0 +1,124 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/protocol",
+    "crates/store",
+    "crates/import",
+    "crates/classification",
+    "crates/analytics",
+    "crates/quotes",
+    "crates/engine",
+    "app/src-tauri",
+    "app/ui",
+]
+# app/ui is a wasm crate built by Trunk; keep it out of plain `cargo build/test`.
+default-members = [
+    "crates/protocol",
+    "crates/store",
+    "crates/import",
+    "crates/classification",
+    "crates/analytics",
+    "crates/quotes",
+    "crates/engine",
+    "app/src-tauri",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.98"
+version = "0.6.0"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/dfuchss/project-vault"
+authors = ["Dominik Fuchß"]
+description = "A local-first personal finance analyzer built with Rust and Tauri"
+
+[workspace.dependencies]
+vault-protocol = { path = "crates/protocol" }
+vault-store = { path = "crates/store" }
+vault-import = { path = "crates/import" }
+vault-classification = { path = "crates/classification" }
+vault-analytics = { path = "crates/analytics" }
+vault-quotes = { path = "crates/quotes" }
+vault-engine = { path = "crates/engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+jiff = { version = "1", default-features = false, features = ["std"] }
+lopdf = { version = "0.48", default-features = false }
+regex = "1"
+rusqlite = { version = "0.44", default-features = false, features = ["bundled", "cache"] }
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+tauri = "2.13"
+tauri-build = "2.8"
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+# The app updates itself from its GitHub Releases (the owner's own library, MIT; the backend
+# plugin and the Leptos updates section), pinned to a release tag.
+tauri-plugin-self-update = { git = "https://github.com/dfuchss/tauri-self-update", tag = "v0.1.3" }
+tauri-self-update-leptos = { git = "https://github.com/dfuchss/tauri-self-update", tag = "v0.1.3" }
+tokio = { version = "1", features = ["rt", "macros"] }
+wiremock = "0.6"
+sha2 = "0.11"
+tempfile = "3"
+ttf-parser = { version = "0.25", default-features = false, features = ["std", "glyph-names"] }
+indexmap = "2"
+# Pinned exactly: release candidates break their API, and the version decides which ONNX Runtime is linked.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls"] }
+tokenizers = { version = "1.0.1", default-features = false, features = ["convert", "normalizers", "regex", "unigram"] }
+unicode-normalization = "0.1"
+unicode-properties = { version = "0.1", default-features = false, features = ["general-category"] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+uuid = { version = "1", default-features = false, features = ["std", "v4"] }
+
+# Keep target/ small: line tables are enough for backtraces in our own crates, and
+# dependencies need no debug info at all.
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+debug = false
+
+# The UI as the browser tests load it (scripts/ui-test.sh): debug assertions as in dev, but
+# optimised and without debug info, so each test's page loads a small wasm.
+[profile.ui-test]
+inherits = "dev"
+opt-level = 1
+debug = false
+
+[profile.ui-test.package."*"]
+opt-level = 1
+debug = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# Stripping the wasm UI removes its target_features section, which wasm-opt then needs.
+[profile.release.package.vault-ui]
+strip = false
+
+# Clean-code rules for every crate (each opts in with `lints.workspace = true`); thresholds
+# live in clippy.toml.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused = { level = "deny", priority = -1 }
+dead_code = "deny"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+cognitive_complexity = "warn"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+unwrap_used = "deny"
+# Application crates, not a published API: no `# Errors`/`# Panics` sections, no `#[must_use]` everywhere.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"

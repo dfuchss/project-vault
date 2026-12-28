@@ -1,0 +1,32 @@
+[package]
+name = "vault-engine"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description.workspace = true
+
+[features]
+# Compiles the embedding model into the program, see vault-classification.
+bundled-model = ["vault-classification/bundled-model"]
+
+[dependencies]
+# The time zone features are for the current date.
+jiff = { workspace = true, features = ["tz-system", "tzdb-bundle-platform", "tzdb-concatenated", "tzdb-zoneinfo"] }
+vault-analytics.workspace = true
+vault-classification.workspace = true
+vault-import.workspace = true
+vault-protocol.workspace = true
+vault-quotes.workspace = true
+vault-store.workspace = true
+
+[dev-dependencies]
+rust_decimal.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

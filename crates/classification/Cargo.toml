@@ -1,0 +1,37 @@
+[package]
+name = "vault-classification"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description.workspace = true
+
+[features]
+# Compiles the embedding model (about 135 MB) into the program. Without it, or on a target without
+# a prebuilt ONNX Runtime (see build.rs), the embedder reports itself unavailable.
+bundled-model = ["dep:ort", "dep:sha2", "dep:tokenizers", "dep:ureq"]
+
+[dependencies]
+indexmap.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+unicode-properties.workspace = true
+vault-protocol.workspace = true
+
+# Keep this condition in step with the target check in build.rs.
+[target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
+ort = { workspace = true, optional = true }
+tokenizers = { workspace = true, optional = true }
+
+[build-dependencies]
+sha2 = { workspace = true, optional = true }
+ureq = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

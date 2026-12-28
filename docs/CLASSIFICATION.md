@@ -5,10 +5,10 @@ rules are scoped and corrected per vault (a vault = one "project").
 
 ## Tiers
 
-1. **Tier 1 — keyword rules** (`:core:classification` `RuleEngine`). Deterministic, offline,
-   explainable. Text is diacritics-folded before matching (`TextNormalizer`: `ö→oe`, `é→e`, …), so
+1. **Tier 1 — keyword rules** (`RuleEngine` in `crates/classification`). Deterministic, offline,
+   explainable. Text is diacritics-folded before matching (`fold`: `ö→oe`, `é→e`, …), so
    umlaut spelling never affects a match. Two sources of rules:
-   - **SEED** rules ship with every vault (`SeedCatalog`: ~19 categories + common German merchants).
+   - **SEED** rules ship with every vault (`seed.rs`: 19 categories + common German merchants).
    - **USER** rules are learned from your corrections (higher priority — they win over SEED).
 2. **Tier 2 — suggestions from two complementary models.** For transactions no rule matches, Tier 2
    *proposes* a category — a **suggestion to confirm, it never auto-commits** (rules are reliable and
@@ -17,21 +17,23 @@ rules are scoped and corrected per vault (a vault = one "project").
      Naive Bayes model trained **on-device** from your labeled transactions plus the seed keywords, so
      it learns the vocabulary of *your* merchants. No bundled model, no download; retrained in-memory
      on each pass.
-   - **Semantic embeddings** (`EmbeddingClassifier`) — only when an embedding model is provisioned.
+   - **Semantic embeddings** (`EmbeddingClassifier`) — only in builds with the embedding model
+     (all releases except the one for Intel Macs).
      Scores the text against category *prototypes* (zero-shot) and your past categorizations (few-shot)
      by cosine similarity.
-   When both run they are **merged** (`Categorizer.mergeSuggestion`): if they agree that category wins;
-   if they disagree the higher-confidence proposal wins; if only one fires it is used. The embedding
-   model is bundled and loads on first classify, so both normally run; a build without it falls back to
-   the statistical model alone. On the `ClassifierComparisonTest` benchmark embeddings give much higher
-   coverage at near-equal precision, so the merge usually resolves to the embedding proposal — the
+   When both run they are **merged** (`merge` in `crates/engine/src/models.rs`): if they agree that
+   category wins; if they disagree the proposal further above its *own* threshold wins, because the two
+   scores have different scales; if only one fires it is used. The embedding model is bundled and loads
+   in the background once a vault is open, so both normally run; a build without it falls back to the
+   statistical model alone. In the comparison harness (below) embeddings give much higher coverage at
+   near-equal precision, so the merge usually resolves to the embedding proposal — the
    statistical model is the always-on fallback and a high-precision cross-check.
 3. **Tier 3 — local LLM (Ollama)** — optional, future; for the genuinely ambiguous remainder.
 
 ## How a category is chosen
 
-`Categorizer.classifyAccount` only ever touches **uncategorized** transactions and never overwrites
-an existing category. **Rules commit** a category; **embeddings only suggest** one. A committed
+An import and *Categorize* (`Engine::classify_account`) only ever touch **uncategorized** transactions
+and never overwrite an existing category. **Rules commit** a category; the **models only suggest** one. A committed
 category records **how** it was set (`txn.categorySource`):
 
 | source | meaning |
@@ -61,8 +63,8 @@ adds a letter or two, whereas *Nettobezüge* and *Mieteinnahme* glue on a whole 
 Money coming in can only be **income** or a **transfer** between your own accounts; money going out
 can only be an **expense** or such a transfer. Filing a credit under an expense category is not a
 weak guess but a category error, so the sign constrains what the classifier may even consider —
-`allowedKindsForAmount` in `:core:model` is the one definition, shared by the manual picker and by
-every automatic tier (`Categorizer.admissibleFor`).
+`category_allowed_for_amount` in `crates/protocol` is the one definition, shared by the manual picker
+and by every automatic tier (`Catalog::fits_amount`).
 
 It filters **candidates**, not the winner. A rejected front-runner therefore falls through to the
 next admissible match rather than leaving the transaction unclassified: an incoming
@@ -104,7 +106,7 @@ Some account types are inherently one kind of flow, so they're categorized by **
 keyword rules even run (committed, since it's reliable):
 
 - **Tagesgeld / Festgeld**: every transaction defaults to **Umbuchung** (money moving between your own
-  accounts), except interest (`Zins…`) **that is actually credited**, which is **Einkommen** — the
+  accounts), except interest (`Zins…`) **that is actually credited**, which is **Weitere Einkünfte** — the
   same statement line also appears negative as withheld Kapitalertragsteuer, and that is not income.
 - **Depot**: no transactions at all — a Depotauszug is a dated **holdings snapshot**, so there's
   nothing to categorize. (Future depot-transaction import would map dividends → income, buys/sells →
@@ -115,10 +117,10 @@ keyword rules even run (committed, since it's reliable):
 The app is deliberately conservative about how far a correction spreads — matching by merchant name
 is coarse (one shop sells many things), so a single correction never mass-recategorizes by default:
 
-- **Only this transaction** (the default, `Categorizer.applyToOne`): sets its category `MANUAL`
+- **Only this transaction** (the default, `Engine::apply_to_one`): sets its category `MANUAL`
   (sticky) and touches nothing else — **no rule is learned**. So correcting, say, an Apple Care plan
   that was bought at an electronics store never re-labels that store's unrelated purchases.
-- **Apply to all & remember** (explicit opt-in via `Categorizer.setCategory`): offered **only** when
+- **Apply to all & remember** (explicit opt-in via `Engine::apply_and_learn`): offered **only** when
   the correction would change *other* matching transactions, and the app **asks first**. The dialog
   shows the keyword it would learn **as an editable field** with a live count of what it would reach —
   the derived keyword is a guess (the merchant when the statement names one, a word from the purpose
@@ -166,13 +168,13 @@ the order the classifier runs it:
 5. **The merge** — each model's proposal, how far each cleared its own threshold, which won, and what
    was finally committed or proposed.
 
-Each tier says plainly when it did not run (switched off, model not provisioned, untrained), and the
+Each tier says plainly when it did not run (switched off, model not in this build, untrained), and the
 explanation is computed from the same code paths the classifier uses, so it cannot drift from the
 decision it describes.
 
 ## Re-running classification
 
-`Categorizer.classifyAccount` only ever touches uncategorized rows, so improving a rule does not by
+An import only ever touches uncategorized rows, so improving a rule does not by
 itself reach transactions it already classified. **Classification → Actions** offers an explicit
 re-run at two scopes, both of which show the affected count first and neither of which ever touches a
 `MANUAL` transaction:
@@ -181,7 +183,7 @@ re-run at two scopes, both of which show the affected count first and neither of
 - **Re-apply rules to everything** — drops every *automatic* category first, then re-runs, so edited
   rules and catalog improvements reach existing data.
 
-The clear-and-recommit runs in a **single database transaction**, with the slow Tier-2 pass outside
+The clear-and-recommit runs in a **single database transaction** (`Engine::rerun_classification`), with the slow Tier-2 pass outside
 it. This matters: the clear is irreversible for any row whose category no rule explains any more (an
 orphan from a rule since edited or deleted), so a failure halfway through must roll back rather than
 leave the vault stripped.
@@ -210,8 +212,8 @@ once per vault on first open.
 
 - **Re-correct a transaction** of that merchant — this replaces the USER rule for that keyword
   (delete-by-keyword + re-add), so a wrong learned rule is overwritten, and the change propagates.
-- **Add your own category** from the transaction inspector ("＋ New category…") and assign it; the
-  same learning applies.
+- **Add your own category** (Classification → Categories, or *Manage categories…* in any category
+  picker) and assign it; the same learning applies.
 - **The rule editor** (Classification → Rules) lists every rule — built-in and learned — with its
   keyword, target category, priority and **how many of your transactions the keyword currently occurs
   in**, searchable by keyword, category and source. Rules can be added, edited and deleted there, and
@@ -220,13 +222,13 @@ once per vault on first open.
 
   Deleting a **built-in** keyword is remembered, not just applied: seeding is a *reconcile* that
   re-installs every missing catalog pair on each open, so a plain delete would come back. A removed
-  pair is recorded in `ruleSuppression`, which `ensureSeeded` honours; removed built-ins are listed in
+  pair is recorded in `ruleSuppression`, which `ensure_seeded` honours; removed built-ins are listed in
   the editor with a **Restore**. Editing a built-in rule **takes it over** — the original catalog pair
   is suppressed and the row becomes a USER rule, which also keeps the seed prune from deleting it.
 
 ## Re-running classification
 
-`classifyAccount` only ever fills in blanks, so improving a rule never reaches transactions that
+An import only ever fills in blanks, so improving a rule never reaches transactions that
 already have a category. **Classification → Actions** adds an explicit re-run with two scopes, each
 showing the number of affected transactions before it runs:
 
@@ -246,30 +248,32 @@ never re-labelled.
   (with a live count of what it would reach), and the rule editor in **Classification → Rules**.
 - The **statistical** Tier-2 model needs enough labeled data to generalize — a brand-new vault leans on
   the seed keywords until you've corrected a few transactions, after which it learns your merchants.
-- The **embedding** Tier-2 model (a small multilingual ONNX, ~118 MB) is bundled and loads on first
-  classify, so the first import is slower; a build without the model falls back to the statistical
-  model alone — still fully functional.
-- Confidence thresholds trade precision vs. coverage: `StatisticalClassifier.minConfidence` (a
-  margin-based score, default 0.65) and `EmbeddingClassifier.minMargin` (default 0.03).
+- The **embedding** Tier-2 model (a small multilingual ONNX, ~118 MB) is compiled into the app and loads
+  in the background after a vault is opened; a build without the model (Intel Macs, development builds
+  without the feature `bundled-model`) falls back to the statistical model alone — still fully
+  functional.
+- Confidence thresholds trade precision vs. coverage: `DEFAULT_MIN_CONFIDENCE` of the
+  statistical model (a margin-based score, 0.65) and `DEFAULT_MIN_MARGIN` of the embeddings (0.03).
   Both are tunable in **Classification → Models**, along with an on/off switch per suggester; the
   settings live in the vault's `vaultSetting` table (see `ClassifierSettings`), so they travel with
   the vault file like rules and labels do, and an untouched vault keeps the defaults above.
-  `ClassifierComparisonTest` prints the precision/coverage curve for both models — the harness used to
-  pick the defaults, and the place to re-tune against real data.
+  The comparison harness (`crates/classification/tests/classification/comparison.rs`) prints how many
+  proposals are right at each threshold of both models, on invented rows; it was used to pick the
+  defaults: `cargo test -p vault-classification --features bundled-model -- --ignored --nocapture`.
 
 ### Why the embedding decision is a lead, not a similarity
 
 The embedding suggester used to accept its nearest prototype whenever the **cosine** cleared a
 threshold. That threshold could not work: multilingual-e5-small embeds every German bank string into
-a narrow cone, so on the harness fixture the winning cosine runs 0.863–0.981 for in-taxonomy text and
-0.822–0.881 for pure noise — overlapping ranges. Coverage stayed at 1.00 across the whole σ sweep
-from 0.62 to 0.85, i.e. the slider could not change a single decision, and **every** transaction got a
+a narrow cone, so on the harness fixture the winning cosine runs 0.858–0.980 for in-taxonomy text and
+0.820–0.881 for pure noise — overlapping ranges. Coverage stayed at 1.00 across the σ sweep
+from 0.62 to 0.80, i.e. the slider could not change a single decision, and **every** transaction got a
 proposal whether or not the model had an opinion.
 
 What carries signal is the **lead over the runner-up** — `top1 − top2`, taken over *distinct
 categories* (with few-shot examples the two nearest vectors are usually two transactions of the same
 category, where the difference means nothing). Measured on the fixture, in-taxonomy rows have a lead
-of 0.035 at the 25th percentile, while rows that should get no answer at all top out at 0.017. The
+of 0.033 at the 25th percentile, while rows that should get no answer at all top out at 0.017. The
 default sits at **0.03**, above that noise ceiling:
 
 | criterion | precision | coverage | false fires on rows with no right answer |
@@ -279,7 +283,7 @@ default sits at **0.03**, above that noise ceiling:
 | **lead ≥ 0.03 (current default)** | **1.00** | **0.68** | **0 of 6** |
 
 The suggester now covers less and is right when it speaks, which is the correct trade for something
-whose output a user confirms by hand. `minSimilarity` survives only as a sanity floor (0.35, below
+whose output a user confirms by hand. `DEFAULT_MIN_SIMILARITY` survives only as a sanity floor (0.35, below
 anything real text produces) so a degenerate query cannot be decided by a lead between two near-zero
 numbers.
 

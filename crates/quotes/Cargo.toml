@@ -1,0 +1,23 @@
+[package]
+name = "vault-quotes"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description.workspace = true
+
+[dependencies]
+jiff.workspace = true
+reqwest.workspace = true
+rust_decimal.workspace = true
+# raw_value hands the price over as its literal text, so it never passes through f64.
+serde_json = { workspace = true, features = ["raw_value"] }
+
+[dev-dependencies]
+tokio.workspace = true
+wiremock.workspace = true
+
+[lints]
+workspace = true

@@ -1,13 +1,13 @@
 # Recurring detection & cash-flow forecasting
 
 How Project Vault detects recurring series and projects your balance forward — deterministic and
-explainable, computed on-device in `:core:analytics` (`Recurring`).
+explainable, computed on-device in `crates/analytics` (`recurring` and `forecast`).
 
 ![Forecast card](screenshots/forecast.png)
 
 ## Recurring detection
 
-`Recurring.detect` groups transactions by a **merchant key** (first stable alphanumeric token of the
+`detect` groups transactions by a **merchant key** (first stable alphanumeric token of the
 counterparty, uppercased), then splits each payer into **amount clusters** so a fixed salary isn't
 merged with the same employer's bonuses. A cluster becomes a series when it has enough occurrences
 (default 3) whose gaps form a regular **cadence** (monthly / quarterly / yearly) — and a *majority* of
@@ -67,11 +67,11 @@ stored in the vault (`recurringOverride` / `recurringManual`).
 The forecast projects **net worth** forward six months. Each future month starts from the running
 balance and applies:
 
-1. **Fixed items** — every recurring series due that month (`Recurring.forecast`), income positive,
+1. **Fixed items** — every recurring series due that month (`forecast`), income positive,
    bills negative.
 2. **Variable spending** — everything that *isn't* a fixed bill: groceries, restaurants, one-off
-   shopping, fuel, etc. `Recurring.variableMonthlySpending` sums these per calendar month over the
-   **last 12 months** and reduces them to a **mean (ø)** and **population standard deviation (σ)**. An
+   shopping, fuel, etc. `variable_monthly_spending` sums these per calendar month over the
+   **last 12 months** with any and reduces them to a **mean (ø)** and **population standard deviation (σ)**. An
    expense counts as "fixed" (and is excluded here) only when it matches a detected recurring *expense*
    series by merchant key **and** amount (within the detector's tolerance) — matched against **every**
    level that series has been at, and including series that have since ended, because this classifies

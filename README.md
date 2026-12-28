@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/src/main/resources/branding/app-icon.png" width="120" alt="Project Vault logo">
+  <img src="app/ui/assets/app-icon.png" width="120" alt="Project Vault logo">
 </p>
 
 <h1 align="center">Project Vault</h1>
@@ -32,20 +32,21 @@ Think *Finanzguru*, but your data stays on your machine.
 - **One portable vault.** Everything — profiles, accounts, transactions, categories, learned
   rules — lives in a single `*.pvault` SQLite file you can copy between your own devices.
 - **Household-ready.** Multiple profiles and joint accounts from the start.
-- **Native desktop.** A real Compose Multiplatform app with a bundled runtime and launcher — no
-  browser, no server.
+- **Native desktop.** A Tauri app: a Rust core with its interface in the system's own web view — no
+  bundled browser or runtime, no server. Installed on a Mac it takes about 167 MB, most of it the
+  language model that keeps the categorization on your device.
 
 ## Features
 
 - **Statement import** with **PDF** (the primary path) and **CSV** exports flowing through one
   pipeline, so the balance check, de-dup and persistence are identical either way. **Import several
-  files at once** with a single review step.
+  files at once** with a single review step, or simply **drop them on the window**.
   - **PDF** — a coordinate-aware extractor with per-bank templates: **DKB** giro / Tagesgeld and
     credit-card statements, and **ING** Depot. Extensible to more banks.
   - **CSV** — **DKB** "Umsatzliste" (giro + Tagesgeld) and credit-card exports, plus the **ING**
     "Depotübersicht".
   - **Routed by account type** — a credit-card statement can't be mis-filed into a Girokonto; the
-    add-account dialog shows what each account type accepts and pre-fills the bank.
+    add-account dialog offers only the account types a bank has a parser for and shows what each accepts.
   - Giro / credit-card statements get a **balance-integrity check** (opening + Σ = closing). CSV
     exports carry no opening balance, so they're shown as *not verifiable* rather than failing.
   - **Depot (Wertpapiere)** snapshots — dated holdings with market values, ISIN/WKN.
@@ -55,12 +56,18 @@ Think *Finanzguru*, but your data stays on your machine.
   - Each import is a **batch** you can remove again, undoing exactly the rows it added.
 - **Classification**
   - Tier 1 — deterministic keyword **rules** (seed catalog + rules you teach it).
-  - Tier 2 — **embeddings** (bundled ONNX model) that *suggest* categories to review.
+  - Tier 2 — two models that only *suggest* categories to review: a small **statistical** model
+    trained on your own bookings, and **embeddings** (bundled ONNX model) that compare meanings. The
+    embeddings are missing on Macs with an Intel processor.
+  - A **Review** inbox collects what is still open across all accounts. It can be filed with the
+    **keyboard** alone, or many bookings at once, with undo.
   - Corrections are **learned**: fixing a merchant writes a rule and, with your confirmation,
     applies to that merchant's other transactions.
   - The category picker is **filtered by amount sign** — a credit can only be income/transfer, a
-    debit only expense/transfer — and a **Manage categories** dialog removes your own categories
-    (built-ins are protected).
+    debit only expense/transfer. You can add, change and delete your own categories, and
+    disable built-in expense categories you don't need.
+  - The **Classification** screen lists every rule with its number of matches, tunes the models,
+    **explains** why a booking got its category and runs the classification again.
 - **Profiles & accounts** — multiple household profiles with a filtering sidebar, a **Manage
   profiles** dialog (rename / delete), and inline **owner editing** to assign an account to one or
   more profiles (joint = several).
@@ -72,19 +79,20 @@ Think *Finanzguru*, but your data stays on your machine.
   imported statement is never modified. Positions that can't be priced safely — percent-quoted bonds,
   non-EUR holdings, anything without an ISIN — keep their statement value rather than being guessed
   at. See [Privacy](#privacy) for exactly what leaves the machine.
-- **Dashboard** — net worth, monthly income/expense, spending by category, monthly cash flow, with a
-  month selector.
+- **Dashboard** — net worth, income/expense, spending by category and monthly cash flow, with a
+  **period selector** (rolling months, a year, a month or any range).
 - **Recurring detection & forecasting** — finds salary/rent/subscriptions and projects the next
   months, including "freely available" income. Transfers are excluded; you can **rename or hide** any
   detected series or **add your own** (picked from an existing counterparty). The forecast rolls your
   net worth forward and estimates **non-fixed spending as ø ± 1σ** from the last 12 months, drawing a
   **cone of uncertainty** around the projected balance and warning if you could run negative.
-- **Charts** — a spending donut and a **hoverable** net cash-flow trend line (green above the zero
-  baseline, red below, with a sign-coloured gradient and a per-month tooltip).
+- **Charts** — a spending donut whose categories open their bookings, and a net cash-flow trend (green
+  above the zero baseline, red below) over income and expense, readable month by month with the mouse
+  or the keyboard, or as a table.
 - **Provenance & reversibility** — every entry traces back to its source file, statement period and
   import time; any import can be undone.
-- **Fits your desktop** — a **theme toggle** (System → Light → Dark, persisted) and it **reopens the
-  vault** you had open when you last quit.
+- **Fits your desktop** — English and German, a **theme toggle** (System → Light → Dark, persisted),
+  and it **reopens the vault** you had open when you last quit.
 
 ## Screens
 
@@ -92,6 +100,12 @@ Think *Finanzguru*, but your data stays on your machine.
 panel where any statement can be undone. Every transaction traces back to its source file.
 
 ![Transactions view](docs/screenshots/transactions.png)
+
+**Classification** — every rule that files your transactions, built-in and learned, with how many
+transactions it matches. The other tabs tune the models, explain single decisions, run the
+classification again and manage the categories.
+
+![Classification view](docs/screenshots/classification.png)
 
 **Depot** — dated holdings snapshots with market values, ISIN/WKN, and the same provenance trail.
 Quantity, price and value line up as a proper grid; with live prices enabled, each repriced position
@@ -123,39 +137,52 @@ pipeline, balance check or de-duplication.
 
 ## Getting started
 
-> **Build with Temurin JDK 21.** Compose Multiplatform is not reliable on the newer JDKs that may
-> be your machine default, so always point Gradle at JDK 21.
+Ready-made builds for macOS, Windows and Linux are on the
+[releases page](https://github.com/dfuchss/project-vault/releases), with installation notes for each
+system.
+
+To build it yourself you need [Rust](https://rustup.rs) through `rustup` (it installs the toolchain
+and the `wasm32-unknown-unknown` target named in `rust-toolchain.toml`), the
+[system packages Tauri needs](https://tauri.app/start/prerequisites/), Trunk and the Tauri CLI:
 
 ```sh
-export JH=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
+cargo install --locked trunk tauri-cli
 
-JAVA_HOME=$JH ./gradlew :app:run                       # launch the desktop app
-JAVA_HOME=$JH ./gradlew assemble                       # compile everything
-JAVA_HOME=$JH ./gradlew test                           # run all tests
-JAVA_HOME=$JH ./gradlew :app:packageDistributionForCurrentOS   # native installer (.dmg/.msi/.deb)
+(cd app/src-tauri && cargo tauri dev)                  # run the app with live reload
+scripts/check.sh                                       # formatting, lints and all tests
+scripts/ui-test.sh                                     # click-through tests, headless (needs Node.js)
+(cd app/src-tauri && cargo tauri build --bundles app)  # Project Vault.app (macOS)
 ```
+
+`cargo tauri dev` and `cargo tauri build` compile the embedding model (~128 MB) into the app. It is
+downloaded from Hugging Face at a fixed commit and verified against its checksum, unless the files
+already lie in `models/multilingual-e5-small`. A debug build keeps its settings in a folder of its own.
+`scripts/screenshots.sh` renews the pictures on this page from an invented household. How releases are
+built is described in [`docs/Releasing.md`](docs/Releasing.md).
 
 On first launch you'll get a **vault picker**: create a new `*.pvault`, add profiles and accounts,
 then import a statement PDF and review the parsed rows before committing.
 
 ## Architecture
 
-Kotlin multi-module Gradle project; a single Compose **desktop** target today, with KMP-friendly
-module boundaries so a mobile companion stays possible later.
+A Cargo workspace: the logic lives in libraries without any user interface, the app is a thin layer
+on top.
 
-| Module | Responsibility |
+| Part | Responsibility |
 |---|---|
-| `:app` | Compose desktop UI — vault picker, profiles/accounts sidebar with management dialogs, transaction list with a provenance inspector, Depot view, dashboard, theme toggle, and the import review flow. Ties extraction to persistence. |
-| `:core:model` | Pure-Kotlin domain types (`AccountType`, `CategoryKind`). |
-| `:core:data` | SQLDelight/SQLite persistence + the portable vault (`VaultManager`, `VaultRepository`). |
-| `:core:import` | PDFBox text extraction + a semicolon/latin-1-aware CSV reader, per-bank templates (DKB giro/Tagesgeld/credit-card, ING Depot in both PDF and CSV), balance/depot validators, cross-source de-dup. |
-| `:core:classification` | Rules engine, seed catalog, and the bundled-embeddings classifier (DJL + ONNX Runtime). |
-| `:core:analytics` | Income/expense, spending-by-category, monthly cash flow, recurring detection and forecasts. |
-| `:core:quotes` | The **only networked module** — current securities prices by ISIN from Börse Frankfurt/Xetra over the JDK HTTP client, behind a provider interface that degrades to "unavailable" instead of throwing. Plus the pure `quantity × price` repricing math. |
+| `app/ui` | The interface (Leptos, compiled to WebAssembly) — vault picker, accounts and profiles, transactions with a provenance inspector, review inbox, Depot view, dashboard, classification, import review. |
+| `app/src-tauri` | The Tauri app — window, menu, file dialogs, machine-local settings, updates, and the commands the interface calls. |
+| `app/ui-tests` | Click-through tests (Playwright) of the interface against the real commands, and the screenshots. |
+| `crates/engine` | The application logic on top of an open vault, one method per command: imports, classification runs, corrections, dashboard, live prices. |
+| `crates/protocol` | The types that commands and interface share, and the few rules both need, such as which categories fit an amount. |
+| `crates/store` | The portable vault: a SQLite file with a frozen format that all app versions share. |
+| `crates/import` | PDF text extraction and a CSV reader, per-bank templates (DKB giro/Tagesgeld/credit-card, ING Depot in both PDF and CSV), balance/depot checks, cross-source de-dup. |
+| `crates/classification` | Rules engine, seed catalog, the statistical model and the embeddings (ONNX Runtime). |
+| `crates/analytics` | Income/expense, spending by category, monthly cash flow, recurring detection and forecasts. |
+| `crates/quotes` | The live prices: current securities prices by ISIN from Börse Frankfurt/Xetra. Any failure means "no price", never an error. Plus the pure `quantity × price` repricing math. |
 
-**Toolchain:** Kotlin 2.1.20 · Compose Multiplatform 1.8.0 · Gradle 8.13 (wrapper) · JDK 21
-(`jvmToolchain(21)`) · SQLDelight 2.0.2 · Apache PDFBox 3.0.4 · DJL + ONNX Runtime ·
-kotlinx-serialization-json (quote parsing only).
+**Toolchain:** Rust (pinned in `rust-toolchain.toml`) · Tauri 2 · Leptos 0.8 with Trunk · SQLite
+through rusqlite · lopdf · ONNX Runtime through ort · Playwright for the UI tests.
 
 More detail: [`docs/CLASSIFICATION.md`](docs/CLASSIFICATION.md) for the classification &
 re-classification strategy, and [`docs/FORECASTING.md`](docs/FORECASTING.md) for recurring detection
@@ -164,9 +191,9 @@ and the cash-flow forecast (including the ± 1σ uncertainty cone).
 ## Conventions
 
 - **Money is stored as integer minor units (cents)** — never floats.
-- Entity IDs are `TEXT` UUIDs generated in Kotlin; enums persist by `name`.
+- Entity IDs are `TEXT` UUIDs; enums persist by `name`.
 - **Never commit real financial data.** `*.pvault` files (and local sample/model directories) are
-  gitignored; tests use synthetic data or skip when a real sample is absent.
+  gitignored; tests use synthetic data only.
 
 ## Roadmap
 
@@ -188,9 +215,10 @@ Project Vault makes **no network calls** to import, categorize or analyze your d
 model is bundled and runs on the CPU, and there is no bank connection, sync or cloud. Your vault file
 is yours — back it up, move it, delete it. There is no telemetry, no analytics and no account.
 
-**One feature is an exception, and it is opt-in.** Live securities prices are off by default and
-enabled per Depot account behind a consent dialog that states exactly what happens. Once enabled, and
-only when you press refresh:
+**There are exactly two exceptions, and both wait for your click.**
+
+**Live securities prices** are off by default and enabled per Depot account behind a consent dialog
+that states exactly what happens. Once enabled, and only when you press refresh:
 
 - **What is sent:** the **ISIN** of each holding — a public identifier for the security itself, to
   `api.boerse-frankfurt.de`. One request per position. (This does tell that venue *which* securities
@@ -201,8 +229,13 @@ only when you press refresh:
 - **No account or API key** is involved, and an account that hasn't opted in never reaches the
   network at all.
 
-Turn it off and the app is fully offline again. (The planned Ollama tier above would run locally,
-talking only to `localhost`.)
+**The update check** runs only when you click *Check now* in *About Project Vault*, never at the start
+or on a timer. It asks GitHub for the latest release of this repository and, if there is a newer one,
+downloads it and its checksums from there. GitHub sees what any download shows it: your IP address, the
+app's name and version. Nothing from your vault or your settings is sent.
+
+Use neither and the app stays fully offline. (The planned Ollama tier above would run locally, talking
+only to `localhost`.)
 
 ## Credits & licensing
 
