@@ -8,28 +8,12 @@ text!(
     "Add an account to get started.",
     "Füge ein Konto hinzu, um zu beginnen."
 );
-text!(select_account, "Select an account.", "Wähle ein Konto.");
 pub(crate) fn reading_statements(language: Language, n: usize) -> String {
     match language {
         Language::En => format!("Reading {n} statement{}…", if n == 1 { "" } else { "s" }),
         Language::De => format!("Lese {n} {}…", if n == 1 { "Auszug" } else { "Auszüge" }),
     }
 }
-text!(
-    import_failed(message: &str),
-    "Import failed: {message}",
-    "Import fehlgeschlagen: {message}"
-);
-text!(
-    reclassify_failed(message: &str),
-    "Re-classification failed — nothing was changed: {message}",
-    "Neuklassifizierung fehlgeschlagen — nichts wurde geändert: {message}"
-);
-text!(
-    files_skipped(n: usize),
-    "{n} file(s) could not be parsed and were skipped.",
-    "{n} Datei(en) konnten nicht gelesen werden und wurden übersprungen."
-);
 text!(categorizing, "Categorizing…", "Kategorisiere…");
 text!(
     categorize_result(committed: usize, suggested: usize),
@@ -50,6 +34,18 @@ text!(
     import_statements_dialog_title,
     "Import statements (PDF or CSV) — select one or more",
     "Auszüge importieren (PDF oder CSV) — eine oder mehrere auswählen"
+);
+
+text!(progress, "Progress", "Fortschritt");
+text!(
+    progress_of(done: usize, total: usize),
+    "{done} of {total}",
+    "{done} von {total}"
+);
+text!(
+    suggestions_without_embedding,
+    "The embedding model failed, so only the statistical model made suggestions.",
+    "Das Embedding-Modell ist ausgefallen, daher kommen die Vorschläge nur vom statistischen Modell."
 );
 
 // Delete account / undo import dialogs
@@ -101,6 +97,11 @@ text!(
     apply_to_similar_needs_keyword,
     "Enter at least two characters.",
     "Gib mindestens zwei Zeichen ein."
+);
+text!(
+    counting_matches,
+    "Counting matches…",
+    "Treffer werden gezählt…"
 );
 text!(remember_rule_only, "Remember rule", "Regel merken");
 text!(

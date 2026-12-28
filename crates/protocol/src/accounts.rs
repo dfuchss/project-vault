@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AccountType, Bank, CalendarDate, CategoryView, DepotView, TransactionRow};
+use crate::{
+    AccountType, Bank, CalendarDate, CategoryView, DepotView, StatementCheck, TransactionRow,
+};
 
 /// Everything the frame around the screens shows, and what every screen looks up by id.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,9 +110,11 @@ pub struct ImportBatchView {
     pub statement_number: Option<String>,
     pub period_start: Option<CalendarDate>,
     pub period_end: Option<CalendarDate>,
+    /// The day of a Depot snapshot.
+    pub valuation_date: Option<CalendarDate>,
     /// Milliseconds since 1970.
     pub imported_at: i64,
     pub item_count: u32,
-    /// Whether the balance check passed.
-    pub reconciled: bool,
+    /// The balance check; `None` for live prices, which have no totals to check against.
+    pub check: Option<StatementCheck>,
 }

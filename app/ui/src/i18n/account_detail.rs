@@ -53,7 +53,6 @@ text!(
 );
 text!(account_label, "Account", "Konto");
 text!(transaction, "Transaction", "Umsatz");
-text!(amount, "Amount", "Betrag");
 text!(booking_date, "Booking date", "Buchungsdatum");
 text!(value_date, "Value date", "Wertstellung");
 text!(transaction_type, "Type", "Art");
@@ -61,38 +60,63 @@ text!(category, "Category", "Kategorie");
 text!(uncategorized, "Uncategorized", "Nicht kategorisiert");
 text!(
     manage_categories_menu,
-    "⚙ Manage categories…",
-    "⚙ Kategorien verwalten…"
+    "Manage categories…",
+    "Kategorien verwalten…"
 );
-text!(suggested, "Suggested  ", "Vorschlag  ");
+text!(suggested, "Suggested", "Vorschlag");
 text!(purpose, "Purpose", "Verwendungszweck");
 text!(origin, "Origin", "Herkunft");
 text!(source, "Source", "Quelle");
 text!(statement, "Statement", "Auszug");
 text!(period, "Period", "Zeitraum");
 text!(imported, "Imported", "Importiert");
-text!(reconciled, "Reconciled", "Abgeglichen");
-text!(yes, "yes", "ja");
-text!(no, "no", "nein");
+text!(balance_check, "Balance check", "Saldoprüfung");
 text!(import_history_title, "Import history", "Importverlauf");
 text!(
     nothing_imported_yet,
     "Nothing imported yet.",
     "Noch nichts importiert."
 );
-pub(crate) fn import_history_subtitle(
-    language: Language,
-    items: usize,
-    when: &str,
-    reconciled: bool,
-) -> String {
-    match (language, reconciled) {
-        (Language::En, true) => format!("{items} items · {when} · reconciled"),
-        (Language::En, false) => format!("{items} items · {when} · unreconciled"),
-        (Language::De, true) => format!("{items} Einträge · {when} · abgeglichen"),
-        (Language::De, false) => format!("{items} Einträge · {when} · nicht abgeglichen"),
+text!(
+    imported_at(when: &str),
+    "imported {when}",
+    "importiert {when}"
+);
+text!(
+    statement_number(number: &str),
+    "Statement {number}",
+    "Auszug {number}"
+);
+pub(crate) fn entry_count(language: Language, count: usize) -> String {
+    match (language, count) {
+        (Language::En, 1) => "1 entry".to_owned(),
+        (Language::En, _) => format!("{count} entries"),
+        (Language::De, 1) => "1 Eintrag".to_owned(),
+        (Language::De, _) => format!("{count} Einträge"),
     }
 }
+text!(check_passed, "reconciles", "stimmt überein");
+text!(check_failed, "does not reconcile", "stimmt nicht überein");
+text!(check_not_verifiable, "not verifiable", "nicht prüfbar");
+text!(live_prices, "live prices", "Live-Kurse");
+text!(
+    undo_import_of(source: &str),
+    "Undo the import of {source}",
+    "Import von {source} rückgängig machen"
+);
+text!(delete_account, "Delete account", "Konto löschen");
+text!(edit_owners, "Edit owners", "Inhaber bearbeiten");
+text!(
+    drop_statements_here(account: &str),
+    "Drop statements to import them into {account}",
+    "Auszüge loslassen, um sie in {account} zu importieren"
+);
+text!(
+    account_not_loaded,
+    "The account could not be loaded.",
+    "Das Konto konnte nicht geladen werden."
+);
+text!(try_again, "Try again", "Erneut versuchen");
 text!(holdings, "Holdings", "Bestände");
 text!(snapshot_prefix, "Snapshot", "Stand");
 text!(
@@ -119,6 +143,14 @@ text!(
     "Project Vault will send the ISINs of this depot's holdings to Börse Frankfurt to look up current prices. Amounts, quantities, security names and account data never leave your device.\n\nPrices are only fetched when you press refresh — there is no background or automatic update. Each refresh is stored as its own dated snapshot that you can delete again at any time.",
     "Project Vault sendet die ISINs der Bestände dieses Depots an die Börse Frankfurt, um aktuelle Kurse abzurufen. Beträge, Stückzahlen, Wertpapiernamen und Kontodaten verlassen dein Gerät nicht.\n\nKurse werden nur abgerufen, wenn du auf Aktualisieren drückst — es gibt keine automatische Aktualisierung im Hintergrund. Jede Aktualisierung wird als eigener, datierter Stand gespeichert, den du jederzeit wieder löschen kannst."
 );
+text!(refresh_prices, "Refresh prices", "Kurse aktualisieren");
+text!(
+    disable_live_quotes,
+    "Turn off live prices",
+    "Live-Kurse ausschalten"
+);
+text!(from_the_statement, "from the statement", "aus dem Auszug");
+text!(total, "Total", "Gesamt");
 text!(enable_live_quotes_confirm, "Enable", "Aktivieren");
 text!(
     fetching_quotes,
@@ -155,5 +187,10 @@ text!(
     quotes_unavailable,
     "No prices available right now — nothing was changed.",
     "Derzeit keine Kurse verfügbar — es wurde nichts geändert."
+);
+text!(
+    quotes_superseded,
+    "The Depot changed while the prices were fetched, so they were dropped. Try again.",
+    "Das Depot hat sich während des Abrufs geändert, daher wurden die Kurse verworfen. Versuche es erneut."
 );
 text!(close, "Close", "Schließen");

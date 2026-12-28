@@ -141,7 +141,8 @@ export class Bridge {
       this.log.push(line);
       return;
     }
-    const message = JSON.parse(line.slice(PREFIX.length));
+    const message = this.#parse(line.slice(PREFIX.length));
+    if (!message) return;
     if (message.ready) {
       this.#ready();
     } else if (message.event) {
@@ -155,6 +156,17 @@ export class Bridge {
       resolve(message);
     } else {
       this.log.push(line);
+    }
+  }
+
+  /** The message, or null for an answer that was cut off because the test stops the app. */
+  #parse(text) {
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      if (!this.#stopping) throw error;
+      this.log.push(`cut off while stopping: ${text.length} characters`);
+      return null;
     }
   }
 

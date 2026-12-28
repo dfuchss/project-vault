@@ -4,11 +4,11 @@
 use crate::tauri::commands;
 use vault_protocol::{
     AccountOffer, AccountView, BuiltInRule, BulkAssignment, CalendarDate, CategoryInput,
-    ClassifierSettings, CommandError, CorrectionOutcome, DashboardView, DepotSnapshot,
-    EXPORT_COLUMNS, ExplainRequest, ExplanationView, ImportOutcome, ImportReview, ManagedCategory,
-    ManualSeriesInput, NewAccountInput, Period, QuoteRefresh, RerunCounts, RerunOutcome,
-    RerunScope, RuleInput, RulesView, SeriesCandidate, TransactionDetails, TransactionRow,
-    VaultOverview, WinningRule,
+    ClassificationOutcome, ClassifierSettings, CommandError, CorrectionOutcome, DashboardView,
+    DepotSnapshot, EXPORT_COLUMNS, ExplainRequest, ExplanationView, ImportOutcome, ImportReview,
+    ManagedCategory, ManualSeriesInput, NewAccountInput, Period, QuoteRefresh, RerunCounts,
+    RerunOutcome, RerunScope, RuleInput, RulesView, SeriesCandidate, TransactionDetails,
+    TransactionRow, VaultOverview, WinningRule,
 };
 pub use vault_protocol::{Hint, Language, OpenVault, RecentVault, Settings, Theme};
 
@@ -74,6 +74,9 @@ commands! {
         transaction_ids: &[String],
         columns: &[String; EXPORT_COLUMNS],
     ) -> ();
+    /// Applies the rules and the models to what is still open in one account. Long, see
+    /// `Shell::progress`.
+    pub fn classify_account(account_id: &str) -> ClassificationOutcome;
 
     // Imports. The long ones report their progress, see `Shell::progress`.
     pub fn review_import(account_id: &str, paths: &[String]) -> ImportReview;
@@ -108,6 +111,7 @@ commands! {
 
     // Classification.
     pub fn rules_view() -> RulesView;
+    pub fn rules_without_counts() -> RulesView;
     pub fn add_rule(rule: &RuleInput) -> ();
     pub fn update_rule(rule_id: &str, rule: &RuleInput) -> ();
     pub fn delete_rule(rule_id: &str) -> ();

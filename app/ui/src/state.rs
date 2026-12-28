@@ -7,6 +7,8 @@ use crate::i18n::{Language, errors, use_language};
 use crate::tauri;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use serde::Deserialize;
+use serde::de::IgnoredAny;
 use vault_protocol::{EMBEDDER_EVENT, EmbedderStatus, PROGRESS_EVENT, Progress};
 
 #[derive(Clone, Copy)]
@@ -21,6 +23,22 @@ pub(crate) struct Shell {
     pub progress: RwSignal<Option<Progress>>,
     /// Whether suggestions by meaning work; None while the model is loading.
     pub embedder_available: RwSignal<Option<bool>>,
+    /// Files from outside over the window. A screen that takes them sets it back to None.
+    pub file_drag: RwSignal<Option<FileDrag>>,
+}
+
+/// Files dragged from the file manager.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum FileDrag {
+    Hovering,
+    /// Let go over the window: the paths.
+    Dropped(Vec<String>),
+}
+
+/// The payload of Tauri's event for dropped files.
+#[derive(Deserialize)]
+struct DroppedFiles {
+    paths: Vec<String>,
 }
 
 impl Shell {
@@ -33,6 +51,7 @@ impl Shell {
             toasts: Toasts::provide(),
             progress: RwSignal::new(None),
             embedder_available: RwSignal::new(None),
+            file_drag: RwSignal::new(None),
         };
         let language = Memo::new(move |_| shell.settings.with(|settings| settings.language));
         provide_context::<Signal<Language>>(language.into());
@@ -64,6 +83,13 @@ impl Shell {
                 self.embedder_available.set(Some(status.available));
             };
             self.report(tauri::listen(EMBEDDER_EVENT, embedder).await);
+            let enter = move |_: IgnoredAny| self.file_drag.set(Some(FileDrag::Hovering));
+            self.report(tauri::listen("tauri://drag-enter", enter).await);
+            let leave = move |_: IgnoredAny| self.file_drag.set(None);
+            self.report(tauri::listen("tauri://drag-leave", leave).await);
+            let dropped =
+                move |files: DroppedFiles| self.file_drag.set(Some(FileDrag::Dropped(files.paths)));
+            self.report(tauri::listen("tauri://drag-drop", dropped).await);
         });
     }
 

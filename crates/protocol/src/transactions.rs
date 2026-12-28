@@ -4,8 +4,7 @@ mod list_filter;
 mod selection;
 
 pub use list_filter::{
-    CategoryFilter, ListFilter, SortOrder, has_reviewable, initial_review_filter, months_of,
-    pending_count,
+    CategoryFilter, ListFilter, SortOrder, has_reviewable, months_of, pending_count,
 };
 pub use selection::Selection;
 

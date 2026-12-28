@@ -55,6 +55,6 @@ pub use shell::{Hint, Language, OpenVault, RecentVault, Settings, Theme};
 pub use transactions::{
     BulkAssignment, CategoryFilter, CorrectionOutcome, EXPORT_COLUMNS, ListFilter,
     PreviousCategory, Selection, SortOrder, TransactionDetails, TransactionRow, has_reviewable,
-    initial_review_filter, months_of, pending_count,
+    months_of, pending_count,
 };
 pub use typed_input::{parse_amount, parse_date};

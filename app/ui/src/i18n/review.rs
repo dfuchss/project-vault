@@ -20,8 +20,11 @@ text!(
     "Nothing to review — every transaction has a category.",
     "Nichts zu prüfen — alle Umsätze sind kategorisiert."
 );
+text!(scope, "Show", "Anzeigen");
+text!(scope_to_file, "To file", "Offen");
+text!(scope_everything, "All transactions", "Alle Umsätze");
 text!(
-    review_no_accounts,
-    "No accounts with transactions yet.",
-    "Noch keine Konten mit Umsätzen."
+    not_loaded,
+    "The transactions could not be loaded.",
+    "Die Umsätze konnten nicht geladen werden."
 );

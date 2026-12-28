@@ -17,13 +17,13 @@ const ENTRIES: &str = "[role^=menuitem]:not(:disabled)";
 
 /// An open menu, for its entries.
 #[derive(Clone, Copy)]
-struct OpenMenu {
-    open: RwSignal<bool>,
-    button: NodeRef<html::Button>,
+pub(super) struct OpenMenu {
+    pub(super) open: RwSignal<bool>,
+    pub(super) button: NodeRef<html::Button>,
 }
 
 impl OpenMenu {
-    fn close(self) {
+    pub(super) fn close(self) {
         if let Some(button) = self.button.get_untracked() {
             let _ = button.focus();
         }
@@ -84,7 +84,7 @@ fn Panel(label: TextProp, children: Children) -> impl IntoView {
 
 /// A press outside, a scroll of the page behind or a resize closes the menu, which would no
 /// longer sit at its button.
-fn close_on_moving_on(menu: OpenMenu, panel: NodeRef<html::Div>) {
+pub(super) fn close_on_moving_on(menu: OpenMenu, panel: NodeRef<html::Div>) {
     let outside = move |target: Option<EventTarget>| {
         let node = target.and_then(|target| target.dyn_into::<Node>().ok());
         let inside_panel = panel
@@ -115,7 +115,7 @@ fn close_on_moving_on(menu: OpenMenu, panel: NodeRef<html::Div>) {
     });
 }
 
-fn place(panel: &HtmlElement, button: &HtmlElement) {
+pub(super) fn place(panel: &HtmlElement, button: &HtmlElement) {
     let Some(window) = window_size() else {
         return;
     };

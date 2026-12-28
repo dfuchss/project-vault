@@ -1,11 +1,14 @@
 //! Conversions between the types of the backend crates and those of the UI.
 
+use std::path::Path;
+
 use jiff::civil::Date;
 use vault_analytics::YearMonth;
 use vault_protocol::{
-    CalendarDate, CalendarMonth, CategoryView, ImportBatchView, Period, ProfileView, TransactionRow,
+    CalendarDate, CalendarMonth, CategoryView, ImportBatchView, Period, ProfileView,
+    StatementCheck, TransactionRow,
 };
-use vault_store::{Category, ImportBatch, Profile, Transaction};
+use vault_store::{BatchKind, Category, ImportBatch, Profile, Transaction};
 
 pub(crate) fn calendar_date(date: Date) -> CalendarDate {
     CalendarDate::new(date.year(), date.month(), date.day()).expect("the date exists")
@@ -90,6 +93,8 @@ pub(crate) fn profile_view(profile: Profile) -> ProfileView {
 
 pub(crate) fn batch_view(batch: ImportBatch) -> ImportBatchView {
     ImportBatchView {
+        check: batch_check(&batch),
+        valuation_date: batch.valuation_date.map(calendar_date),
         id: batch.id,
         source_name: batch.source_name,
         statement_number: batch.statement_number,
@@ -97,7 +102,24 @@ pub(crate) fn batch_view(batch: ImportBatch) -> ImportBatchView {
         period_end: batch.period_end.map(calendar_date),
         imported_at: batch.imported_at,
         item_count: batch.item_count,
-        reconciled: batch.reconciled,
+    }
+}
+
+/// A vault only stores whether the check passed. That it could not run follows from what the
+/// source lacks: the closing balance, or the opening balance, which no CSV export states.
+fn batch_check(batch: &ImportBatch) -> Option<StatementCheck> {
+    let is_csv = Path::new(&batch.source_name)
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("csv"));
+    let is_transactions = batch.kind == Some(BatchKind::Transactions);
+    if batch.kind == Some(BatchKind::Live) {
+        None
+    } else if batch.reconciled {
+        Some(StatementCheck::Passed)
+    } else if batch.end_balance_cents.is_none() || (is_csv && is_transactions) {
+        Some(StatementCheck::NotVerifiable)
+    } else {
+        Some(StatementCheck::Failed)
     }
 }
 

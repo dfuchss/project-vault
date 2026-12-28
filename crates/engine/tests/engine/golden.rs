@@ -342,7 +342,7 @@ impl Household {
         let rules = self.engine.rules_view().unwrap().rules;
         let mut counts: Vec<Value> = rules
             .iter()
-            .filter(|rule| rule.match_count > 0)
+            .filter(|rule| rule.match_count > Some(0))
             .map(|rule| {
                 json!({
                     "keyword": rule.keyword,

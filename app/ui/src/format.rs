@@ -8,15 +8,34 @@ use vault_protocol::{CalendarDate, CalendarMonth};
 pub fn money(cents: i64) -> String {
     let sign = if cents < 0 { "-" } else { "" };
     let amount = cents.unsigned_abs();
-    let digits = (amount / 100).to_string();
-    let mut euros = String::new();
+    let euros = grouped(&(amount / 100).to_string());
+    format!("{sign}{euros},{:02}\u{a0}€", amount % 100)
+}
+
+/// A number of things: "20.000".
+pub fn count(number: usize) -> String {
+    grouped(&number.to_string())
+}
+
+/// A number with a fixed count of decimals: "0,65". Never "-0,00".
+pub fn decimal(value: f64, decimals: usize) -> String {
+    let text = format!("{value:.decimals$}").replace('.', ",");
+    match text.strip_prefix('-') {
+        Some(zero) if zero.chars().all(|digit| matches!(digit, '0' | ',')) => zero.to_owned(),
+        _ => text,
+    }
+}
+
+/// Dots between the thousands.
+fn grouped(digits: &str) -> String {
+    let mut text = String::new();
     for (index, digit) in digits.chars().enumerate() {
         if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            euros.push('.');
+            text.push('.');
         }
-        euros.push(digit);
+        text.push(digit);
     }
-    format!("{sign}{euros},{:02}\u{a0}€", amount % 100)
+    text
 }
 
 pub fn date(date: CalendarDate) -> String {
@@ -126,6 +145,15 @@ mod tests {
         ] {
             assert_eq!(money(cents), text);
         }
+    }
+
+    #[test]
+    fn numbers_are_written_as_in_german_statements() {
+        assert_eq!(count(999), "999");
+        assert_eq!(count(20_000), "20.000");
+        assert_eq!(decimal(0.65, 2), "0,65");
+        assert_eq!(decimal(-1.2346, 3), "-1,235");
+        assert_eq!(decimal(-0.0001, 3), "0,000");
     }
 
     #[test]

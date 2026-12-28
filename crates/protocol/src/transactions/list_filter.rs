@@ -87,18 +87,6 @@ impl ListFilter {
         .any(|bound| !bound.trim().is_empty())
     }
 
-    pub fn clear_range(&mut self) {
-        self.min_amount.clear();
-        self.max_amount.clear();
-        self.from_date.clear();
-        self.to_date.clear();
-    }
-
-    /// Whether every transaction is shown, whatever the category and the order.
-    pub fn is_unrestricted(&self) -> bool {
-        self.search.trim().is_empty() && self.month.is_none() && !self.has_range()
-    }
-
     /// The indices of the matching rows in the order to show them.
     pub fn apply(&self, rows: &[TransactionRow]) -> Vec<usize> {
         let matcher = Matcher::new(self);
@@ -214,21 +202,6 @@ pub fn has_reviewable(rows: &[TransactionRow]) -> bool {
     rows.iter().any(is_reviewable)
 }
 
-/// What the review inbox opens on: the uncategorized transactions, or the suggestions if nothing
-/// else is left.
-pub fn initial_review_filter(rows: &[TransactionRow]) -> CategoryFilter {
-    if rows
-        .iter()
-        .any(|row| CategoryFilter::Uncategorized.accepts(row))
-    {
-        CategoryFilter::Uncategorized
-    } else if has_reviewable(rows) {
-        CategoryFilter::ToReview
-    } else {
-        CategoryFilter::All
-    }
-}
-
 /// The months with transactions, newest first.
 pub fn months_of(rows: &[TransactionRow]) -> Vec<CalendarMonth> {
     let months: BTreeSet<CalendarMonth> = rows
@@ -331,14 +304,8 @@ mod tests {
     }
 
     #[test]
-    fn the_inbox_opens_on_what_the_badge_counts() {
-        let mut rows = sample();
-        assert_eq!(pending_count(&rows), 3);
-        assert_eq!(initial_review_filter(&rows), CategoryFilter::Uncategorized);
-        rows.retain(|row| row.suggested_category_id.is_some() || row.category_id.is_some());
-        assert_eq!(initial_review_filter(&rows), CategoryFilter::ToReview);
-        rows.retain(|row| row.category_id.is_some());
-        assert_eq!(initial_review_filter(&rows), CategoryFilter::All);
+    fn the_pending_ones_include_those_with_a_suggestion() {
+        assert_eq!(pending_count(&sample()), 3);
     }
 
     #[test]
@@ -384,19 +351,6 @@ mod tests {
         assert_eq!(sorted(SortOrder::HighestAmount), "bdac");
         assert_eq!(sorted(SortOrder::LowestAmount), "cadb");
         assert_eq!(sorted(SortOrder::OldestFirst), "abcd");
-    }
-
-    #[test]
-    fn clearing_the_range_keeps_the_other_filters() {
-        let mut filter = ListFilter {
-            search: "x".to_owned(),
-            to_date: "2026".to_owned(),
-            ..ListFilter::default()
-        };
-        assert!(filter.has_range());
-        filter.clear_range();
-        assert!(!filter.has_range());
-        assert!(!filter.is_unrestricted());
     }
 
     #[test]

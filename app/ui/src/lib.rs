@@ -5,6 +5,8 @@
 #![allow(unreachable_pub)]
 // Component props are taken by value, as `#[component]` requires.
 #![allow(clippy::needless_pass_by_value)]
+// Signals are handles; only debug builds make them large, with the place they were created at.
+#![allow(clippy::large_types_passed_by_value)]
 
 pub mod api;
 pub mod components;

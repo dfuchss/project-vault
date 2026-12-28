@@ -33,7 +33,7 @@ impl<T> Choice<T> {
 
 /// `label` names the field; it is shown dimmed before the value unless `bare`. `active` tints the
 /// pill: a filter that narrows the view. `extra` adds entries below the values, such as "Manage
-/// categories…".
+/// categories…". With `group`, a line separates neighbours of different groups.
 #[component]
 pub fn SelectPill<T>(
     #[prop(into)] label: TextProp,
@@ -45,6 +45,7 @@ pub fn SelectPill<T>(
     #[prop(into, optional)] placeholder: Option<TextProp>,
     #[prop(into, optional)] active: Signal<bool>,
     #[prop(optional)] bare: bool,
+    #[prop(optional)] group: Option<fn(&T) -> u8>,
     #[prop(optional)] extra: Option<ChildrenFn>,
 ) -> impl IntoView
 where
@@ -63,33 +64,20 @@ where
             (None, None) => "—".to_owned(),
         })
     };
-    let prefix = label.clone();
-    let dot = move || current.with(|current| current.as_ref()?.color.clone());
+    let color = move || current.with(|current| current.as_ref()?.color.clone());
     let on_select = StoredValue::new(on_select);
-    let entries = move || entries(choices, value, on_select);
+    let entries = move || entries(choices, value, group, on_select);
     view! {
-        <button
-            type="button"
-            class="select-pill"
-            class:active=active
-            aria-haspopup="menu"
-            aria-expanded=move || open.get().to_string()
-            node_ref=button
-            on:click=move |_| open.update(|open| *open = !*open)
-            on:keydown=move |event| {
-                if matches!(event.key().as_str(), "ArrowDown" | "ArrowUp") {
-                    event.prevent_default();
-                    open.set(true);
-                }
-            }
-        >
-            {move || dot().map(|color| view! { <Dot color /> })}
-            <span class="pill-prefix" class:visually-hidden=bare>
-                {move || prefix.get().to_string()}
-            </span>
-            <span class="ellipsis">{text}</span>
-            <Icon icon=icondata::LuChevronDown />
-        </button>
+        <Pill
+            open
+            button
+            popup="menu"
+            label=label.clone()
+            bare
+            active
+            text=Signal::derive(text)
+            color=Signal::derive(color)
+        />
         <Menu open button label>
             {entries}
             {extra
@@ -104,22 +92,66 @@ where
     }
 }
 
+/// The button of a value that `popup` (an `aria-haspopup` value) changes.
+#[component]
+pub(super) fn Pill(
+    open: RwSignal<bool>,
+    button: NodeRef<html::Button>,
+    popup: &'static str,
+    label: TextProp,
+    bare: bool,
+    active: Signal<bool>,
+    text: Signal<String>,
+    color: Signal<Option<String>>,
+) -> impl IntoView {
+    view! {
+        <button
+            type="button"
+            class="select-pill"
+            class:active=active
+            aria-haspopup=popup
+            aria-expanded=move || open.get().to_string()
+            node_ref=button
+            on:click=move |_| open.update(|open| *open = !*open)
+            on:keydown=move |event| {
+                if matches!(event.key().as_str(), "ArrowDown" | "ArrowUp") {
+                    event.prevent_default();
+                    open.set(true);
+                }
+            }
+        >
+            {move || color.get().map(|color| view! { <Dot color /> })}
+            <span class="pill-prefix" class:visually-hidden=bare>
+                {move || label.get().to_string()}
+            </span>
+            <span class="ellipsis">{text}</span>
+            <Icon icon=icondata::LuChevronDown />
+        </button>
+    }
+}
+
 fn entries<T>(
     choices: Signal<Vec<Choice<T>>>,
     value: Signal<Option<T>>,
+    group: Option<fn(&T) -> u8>,
     on_select: StoredValue<impl Fn(T) + Send + Sync + 'static>,
 ) -> impl IntoView
 where
     T: Clone + PartialEq + Send + Sync + 'static,
 {
+    let mut last_group = None;
     choices
         .get()
         .into_iter()
         .map(|choice| {
+            let own_group = group.map(|group| group(&choice.value));
+            let is_divided = last_group.is_some() && last_group != own_group;
+            last_group = own_group;
             let own = choice.value.clone();
             let checked = Signal::derive(move || value.with(|value| value.as_ref() == Some(&own)));
             let picked = choice.value;
             view! {
+                {is_divided.then(|| view! { <MenuDivider /> })}
                 <MenuItem
                     checked
                     color=choice.color

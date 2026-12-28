@@ -2,7 +2,7 @@ use std::{collections::HashMap, sync::Mutex};
 
 use jiff::civil::date;
 use rust_decimal::Decimal;
-use vault_protocol::{AccountType, QuoteRefresh};
+use vault_protocol::{AccountType, QuoteRefresh, StatementCheck};
 use vault_quotes::{NoopQuoteProvider, Quote, QuoteProvider};
 use vault_store::{BatchKind, NewHolding, NewImportBatch};
 
@@ -131,6 +131,8 @@ async fn each_position_is_worth_its_quantity_times_the_price() {
     let depot = view.depot.unwrap();
     let live: Vec<bool> = depot.snapshots.iter().map(|entry| entry.is_live).collect();
     assert_eq!(live, [true, false]);
+    let checks: Vec<_> = view.imports.iter().map(|batch| batch.check).collect();
+    assert_eq!(checks, [None, Some(StatementCheck::Passed)]);
     let newest = depot.newest.unwrap();
     assert_eq!(newest.total_cents, total_cents);
     let first = &newest.holdings[0];

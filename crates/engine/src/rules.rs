@@ -15,39 +15,26 @@ use crate::{
 };
 
 impl Engine {
-    /// Every rule with the number of transactions that contain its keyword.
+    /// Every rule with the number of transactions that contain its keyword. Reads every
+    /// transaction, so it takes a moment in a big vault.
     pub fn rules_view(&self) -> EngineResult<RulesView> {
-        let (rules, texts, suppressed) = self.read(|vault| {
+        let (mut view, texts) = self.read(|vault| {
             let mut texts = Vec::new();
             for account in vault.accounts()? {
                 texts.extend(vault.transactions(&account.id)?.iter().map(text_of));
             }
-            Ok((vault.category_rules()?, texts, vault.suppressed_rules()?))
+            Ok((uncounted_rules(vault)?, texts))
         })?;
-        let counts = match_counts(&rules, &texts);
-        let rules = rules
-            .into_iter()
-            .map(|rule| RuleView {
-                match_count: counts.get(&rule.id).copied().unwrap_or_default(),
-                id: rule.id,
-                keyword: rule.keyword,
-                category_id: rule.category_id,
-                priority: rule.priority,
-                source: rule.source,
-            })
-            .collect();
-        let removed_built_ins = seed_rules()
-            .into_iter()
-            .filter(|rule| suppressed.contains(&rule_key(&rule.keyword, &rule.category_id)))
-            .map(|rule| BuiltInRule {
-                keyword: rule.keyword,
-                category_id: rule.category_id,
-            })
-            .collect();
-        Ok(RulesView {
-            rules,
-            removed_built_ins,
-        })
+        let counts = match_counts(&view.rules, &texts);
+        for rule in &mut view.rules {
+            rule.match_count = Some(counts.get(&rule.id).copied().unwrap_or_default());
+        }
+        Ok(view)
+    }
+
+    /// The same without the numbers, at once.
+    pub fn rules_without_counts(&self) -> EngineResult<RulesView> {
+        self.read(uncounted_rules)
     }
 
     pub fn add_rule(&self, rule: &RuleInput) -> EngineResult<()> {
@@ -95,8 +82,36 @@ impl Engine {
     }
 }
 
+fn uncounted_rules(vault: &Vault) -> StepResult<RulesView> {
+    let suppressed = vault.suppressed_rules()?;
+    let rules = vault
+        .category_rules()?
+        .into_iter()
+        .map(|rule| RuleView {
+            id: rule.id,
+            keyword: rule.keyword,
+            category_id: rule.category_id,
+            priority: rule.priority,
+            source: rule.source,
+            match_count: None,
+        })
+        .collect();
+    let removed_built_ins = seed_rules()
+        .into_iter()
+        .filter(|rule| suppressed.contains(&rule_key(&rule.keyword, &rule.category_id)))
+        .map(|rule| BuiltInRule {
+            keyword: rule.keyword,
+            category_id: rule.category_id,
+        })
+        .collect();
+    Ok(RulesView {
+        rules,
+        removed_built_ins,
+    })
+}
+
 /// How many texts contain the keyword of each rule, by the id of the rule.
-fn match_counts(rules: &[CategoryRule], texts: &[String]) -> HashMap<String, usize> {
+fn match_counts(rules: &[RuleView], texts: &[String]) -> HashMap<String, usize> {
     // Carrying the rule id in place of the category lets one engine count for all rules, so each
     // text is normalised once.
     let engine = RuleEngine::new(rules.iter().map(|rule| vault_classification::CategoryRule {

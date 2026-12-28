@@ -42,6 +42,9 @@ pub fn DateInput(
     #[prop(into)] label: TextProp,
     value: RwSignal<Option<CalendarDate>>,
     #[prop(optional)] bare: bool,
+    /// Is set to whether the text is there but no date, which `value` cannot tell from empty.
+    #[prop(optional)]
+    mistyped: Option<RwSignal<bool>>,
 ) -> impl IntoView {
     let language = use_language();
     view! {
@@ -49,6 +52,7 @@ pub fn DateInput(
             label
             value
             bare
+            mistyped
             parse=parse_date
             write=format::date
             placeholder=TextProp::from(move || transactions::date_placeholder(language.get()))
@@ -91,6 +95,7 @@ fn ParsedInput<T>(
     label: TextProp,
     value: RwSignal<Option<T>>,
     bare: bool,
+    #[prop(optional_no_strip)] mistyped: Option<RwSignal<bool>>,
     parse: fn(&str) -> Option<T>,
     write: fn(T) -> String,
     placeholder: TextProp,
@@ -111,6 +116,12 @@ where
             wrong.set(false);
         }
     });
+    if let Some(mistyped) = mistyped {
+        Effect::new(move |_| {
+            let is_mistyped = value.get().is_none() && text.with(|text| !text.trim().is_empty());
+            mistyped.set(is_mistyped);
+        });
+    }
     let read = move |typed: String| {
         value.set(parse(&typed));
         text.set(typed);

@@ -22,8 +22,9 @@ pub struct RuleView {
     pub category_id: String,
     pub priority: i32,
     pub source: RuleSource,
-    /// How many transactions contain the keyword, whether or not the rule wins there.
-    pub match_count: usize,
+    /// How many transactions contain the keyword, whether or not the rule wins there. None if they
+    /// were not counted.
+    pub match_count: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

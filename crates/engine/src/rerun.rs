@@ -1,7 +1,7 @@
 use vault_protocol::{ClassificationOutcome, Progress, RerunCounts, RerunOutcome, RerunScope};
 use vault_store::{CategorySource, Transaction, Vault};
 
-use crate::{Engine, EngineResult, error::StepResult, rules_pass::commit_rules};
+use crate::{Engine, EngineResult, error::StepResult, lookup::account, rules_pass::commit_rules};
 
 impl Engine {
     /// How many transactions a re-run would look at, by its scope.
@@ -49,6 +49,23 @@ impl Engine {
                 suggested: suggestions.suggested,
                 embedding_failed: suggestions.embedding_failed,
             },
+        })
+    }
+}
+
+impl Engine {
+    /// Categorizes what is still open in one account, like after an import.
+    pub fn classify_account(
+        &self,
+        account_id: &str,
+        on_progress: &dyn Fn(Progress),
+    ) -> EngineResult<ClassificationOutcome> {
+        let committed = self.write(|vault| commit_rules(vault, &account(vault, account_id)?))?;
+        let suggestions = self.suggest(&[account_id.to_owned()], on_progress)?;
+        Ok(ClassificationOutcome {
+            committed,
+            suggested: suggestions.suggested,
+            embedding_failed: suggestions.embedding_failed,
         })
     }
 }

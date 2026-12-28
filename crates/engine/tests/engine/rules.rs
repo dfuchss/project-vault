@@ -85,9 +85,15 @@ fn matches_are_counted_per_rule_whether_or_not_it_wins() {
     test.engine.add_rule(&own).unwrap();
     test.giro_with(&["Doenerbude Berlin REWE", "REWE SAGT DANKE"]);
     let count = |keyword| rule(&test, keyword).unwrap().match_count;
-    assert_eq!(count("Dönerbude"), 1);
-    assert_eq!(count("REWE"), 2);
-    assert_eq!(count("IKEA"), 0);
+    assert_eq!(count("Dönerbude"), Some(1));
+    assert_eq!(count("REWE"), Some(2));
+    assert_eq!(count("IKEA"), Some(0));
+
+    let mut counted = test.engine.rules_view().unwrap();
+    for rule in &mut counted.rules {
+        rule.match_count = None;
+    }
+    assert_eq!(test.engine.rules_without_counts().unwrap(), counted);
 }
 
 #[test]

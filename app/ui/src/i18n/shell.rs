@@ -15,3 +15,11 @@ text!(
     "Remove {name} from the list",
     "{name} aus der Liste entfernen"
 );
+text!(
+    without_category(count: usize),
+    "{count} without a category",
+    "{count} ohne Kategorie"
+);
+text!(clear_search, "Clear search", "Suche leeren");
+text!(type_to_search, "Type to search", "Tippen zum Suchen");
+text!(nothing_found, "Nothing found", "Nichts gefunden");

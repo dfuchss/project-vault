@@ -6,6 +6,8 @@ mod classification;
 mod dashboard;
 mod transactions;
 
+pub(crate) use accounts::SidebarSections;
+
 use crate::vault_data::VaultData;
 use leptos::prelude::*;
 
@@ -21,7 +23,7 @@ pub(crate) enum Screen {
 #[derive(Clone, Copy)]
 pub(crate) struct Navigation {
     pub screen: RwSignal<Screen>,
-    /// How many transactions wait in the review inbox, which is hidden at zero.
+    /// How many transactions wait in the review inbox, which the sidebar hides at zero.
     pub review_pending: Memo<usize>,
 }
 
@@ -33,6 +35,7 @@ impl Navigation {
             review_pending: Memo::new(move |_| data.pending_reviews()),
         };
         provide_context(navigation);
+        classification::Rerun::provide(data);
         Effect::new(move |_| {
             if navigation.is_stranded(data) {
                 navigation.screen.set(Screen::Overview);
@@ -40,11 +43,11 @@ impl Navigation {
         });
     }
 
-    /// Whether the open screen has vanished from the sidebar: the review inbox with its last
-    /// entry, or an account that was deleted or does not belong to the chosen profile.
+    /// Whether the open screen is that of an account that was deleted or does not belong to the
+    /// chosen profile. An emptied review inbox stays open: neither filing its last row nor
+    /// choosing a profile may take the user elsewhere.
     fn is_stranded(self, data: VaultData) -> bool {
         self.screen.with(|screen| match screen {
-            Screen::Review => self.review_pending.get() == 0,
             Screen::Account(id) => data.overview.with(|overview| {
                 overview.as_ref().is_some_and(|overview| {
                     data.profile.with(|profile| {
@@ -54,7 +57,7 @@ impl Navigation {
                     })
                 })
             }),
-            Screen::Overview | Screen::Classification => false,
+            Screen::Overview | Screen::Review | Screen::Classification => false,
         })
     }
 }

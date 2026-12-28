@@ -25,6 +25,19 @@ fn a_re_run_of_the_uncategorized_leaves_the_categories_alone() {
 }
 
 #[test]
+fn one_account_is_categorized_without_the_others() {
+    let test = TestEngine::new();
+    let account = test.giro_with(&["REWE Markt"]);
+    let other = test.giro_with(&["ALDI SUED"]);
+    let outcome = test.engine.classify_account(&account, &|_| ()).unwrap();
+    assert_eq!(outcome.committed, 1);
+    assert_eq!(test.category_of("REWE").as_deref(), Some("cat-groceries"));
+    assert_eq!(test.category_of("ALDI"), None);
+    test.engine.delete_account(&other).unwrap();
+    assert!(test.engine.classify_account(&other, &|_| ()).is_err());
+}
+
+#[test]
 fn a_re_run_of_everything_follows_the_rules_but_never_touches_a_manual_choice() {
     let test = TestEngine::new();
     test.giro_with(&["REWE Markt", "ALDI SUED", "LIDL Filiale"]);

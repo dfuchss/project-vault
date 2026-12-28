@@ -1,11 +1,10 @@
 //! The frame around the screens: the top bar and the sidebar.
 
-use crate::api::{Hint, Theme};
+use crate::api::Theme;
 use crate::components::button::IconButton;
-use crate::components::callout::Callout;
 use crate::components::icon::Icon;
 use crate::i18n::{classification, common, review, shell as texts, use_language};
-use crate::screens::{CurrentScreen, Navigation, Screen};
+use crate::screens::{CurrentScreen, Navigation, Screen, SidebarSections};
 use crate::state::{Shell, localized};
 use crate::vault_data::VaultData;
 use leptos::prelude::*;
@@ -103,13 +102,16 @@ fn Sidebar() -> impl IntoView {
     let navigation = expect_context::<Navigation>();
     let language = use_language();
     let pending = navigation.review_pending;
+    let is_reviewing =
+        Memo::new(move |_| navigation.screen.with(|screen| *screen == Screen::Review));
     view! {
         <nav class="sidebar" aria-label=localized(texts::navigation)>
             <NavigationItem screen=Screen::Overview icon=icondata::LuLayoutDashboard>
                 {localized(common::overview)}
             </NavigationItem>
-            // Hidden while empty: a permanent "Review (0)" trains the eye to ignore it.
-            <Show when=move || pending.get() != 0>
+            // Hidden while empty: a permanent "Review (0)" trains the eye to ignore it. It stays
+            // while it is open, though.
+            <Show when=move || pending.get() != 0 || is_reviewing.get()>
                 <NavigationItem screen=Screen::Review icon=icondata::LuInbox>
                     {move || review::review_nav(language.get(), pending.get())}
                 </NavigationItem>
@@ -119,38 +121,6 @@ fn Sidebar() -> impl IntoView {
             </NavigationItem>
             <SidebarSections />
         </nav>
-    }
-}
-
-/// Profiles and accounts. Still without content: only the hints for a new vault.
-#[component]
-fn SidebarSections() -> impl IntoView {
-    let shell = expect_context::<Shell>();
-    view! {
-        <h2 class="overline">{localized(common::profiles)}</h2>
-        <Show
-            when=move || shell.hint_visible(Hint::Profiles)
-            fallback=|| view! { <p class="secondary">{localized(common::no_profiles_short)}</p> }
-        >
-            <Callout
-                title=localized(common::no_profiles_title)
-                on_dismiss=move || shell.dismiss_hint(Hint::Profiles)
-            >
-                <p>{localized(common::no_profiles_body)}</p>
-            </Callout>
-        </Show>
-        <h2 class="overline">{localized(common::accounts)}</h2>
-        <Show
-            when=move || shell.hint_visible(Hint::Accounts)
-            fallback=|| view! { <p class="secondary">{localized(common::no_accounts_short)}</p> }
-        >
-            <Callout
-                title=localized(common::no_accounts_title)
-                on_dismiss=move || shell.dismiss_hint(Hint::Accounts)
-            >
-                <p>{localized(common::add_account_body)}</p>
-            </Callout>
-        </Show>
     }
 }
 

@@ -1,11 +1,13 @@
 //! Lists of transactions, their categories and the export.
 
+use super::{in_background, report_to};
 use crate::error::CommandResult;
 use crate::state::AppState;
 use std::path::PathBuf;
-use tauri::State;
+use tauri::{AppHandle, State};
 use vault_protocol::{
-    BulkAssignment, CorrectionOutcome, EXPORT_COLUMNS, TransactionDetails, TransactionRow,
+    BulkAssignment, ClassificationOutcome, CorrectionOutcome, EXPORT_COLUMNS, TransactionDetails,
+    TransactionRow,
 };
 
 #[tauri::command(async)]
@@ -113,4 +115,16 @@ pub(crate) fn export_transactions(
     state
         .engine()?
         .export_transactions(&path, &transaction_ids, &columns)
+}
+
+#[tauri::command]
+pub(crate) async fn classify_account(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    account_id: String,
+) -> CommandResult<ClassificationOutcome> {
+    in_background(&state, move |engine| {
+        engine.classify_account(&account_id, &report_to(app))
+    })
+    .await
 }

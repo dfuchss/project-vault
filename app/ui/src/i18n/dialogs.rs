@@ -1,6 +1,7 @@
 //! Dialogs: profiles, categories, adding an account and the import review.
 
 use super::{Language, text};
+use crate::format;
 use vault_protocol::{AccountType, Bank, CategoryKind};
 
 // Profiles
@@ -41,14 +42,22 @@ text!(
     "Markiere alle, denen dieses Konto gehört (gemeinsam = mehrere)."
 );
 
+text!(edit_profile(name: &str), "Edit {name}", "{name} bearbeiten");
+text!(
+    delete_profile(name: &str),
+    "Delete {name}",
+    "{name} löschen"
+);
+text!(
+    accounts_owned(count: usize),
+    "Accounts: {count}",
+    "Konten: {count}"
+);
+
 // Categories
 text!(new_category_title, "New category", "Neue Kategorie");
 text!(edit_category_title, "Edit category", "Kategorie bearbeiten");
-text!(
-    new_category_button,
-    "＋  New category",
-    "＋  Neue Kategorie"
-);
+text!(new_category_button, "New category", "Neue Kategorie");
 text!(kind_prefix, "Kind", "Art");
 text!(
     keywords_optional,
@@ -88,13 +97,14 @@ text!(
 );
 pub(crate) fn disable_category_body(language: Language, count: usize) -> String {
     let plural = if count == 1 { "" } else { "s" };
+    let number = format::count(count);
     match language {
         Language::En => format!(
-            "{count} transaction{plural} in this category will be reassigned to Sonstiges, and it \
+            "{number} transaction{plural} in this category will be reassigned to Sonstiges, and it \
              will be hidden from the pickers and suggestions. You can re-enable it later."
         ),
         Language::De => format!(
-            "{count} Umsatz/Umsätze in dieser Kategorie werden Sonstiges zugewiesen und die \
+            "{number} Umsatz/Umsätze in dieser Kategorie werden Sonstiges zugewiesen und die \
              Kategorie wird aus Auswahl und Vorschlägen ausgeblendet. Du kannst sie später \
              wieder aktivieren."
         ),
@@ -111,6 +121,18 @@ pub(crate) fn kind_label(language: Language, kind: CategoryKind) -> &'static str
         CategoryKind::Expense => language.pick("Expenses", "Ausgaben"),
         CategoryKind::Transfer => language.pick("Transfers", "Umbuchungen"),
     }
+}
+text!(
+    affected(what: &str),
+    "Affected: {what}",
+    "Betroffen: {what}"
+);
+pub(crate) fn category_transactions(language: Language, count: usize) -> String {
+    let noun = match count {
+        1 => language.pick("transaction", "Umsatz"),
+        _ => language.pick("transactions", "Umsätze"),
+    };
+    format!("{} {noun}", format::count(count))
 }
 text!(status_disabled, "Disabled", "Deaktiviert");
 text!(status_built_in, "Built-in", "Vorgegeben");
@@ -139,7 +161,18 @@ pub(crate) fn import_hint(language: Language, bank: Bank, account_type: AccountT
     )
 }
 
+/// The names of the German products, in both languages.
+pub(crate) const fn account_type_label(account_type: AccountType) -> &'static str {
+    match account_type {
+        AccountType::Giro => "Girokonto",
+        AccountType::Tagesgeld => "Tagesgeld",
+        AccountType::Depot => "Depot",
+        AccountType::Kreditkarte => "Kreditkarte",
+    }
+}
+
 // Import review
+text!(files_left_out, "Left out", "Ausgelassen");
 text!(review_import_title, "Review import", "Import prüfen");
 text!(
     review_import_multi_title(files: usize),

@@ -14,11 +14,16 @@ pub(crate) fn sort_label(language: Language, order: SortOrder) -> &'static str {
     }
 }
 
-// Amount / date range filters
+// Filters
+text!(transactions, "Transactions", "Umsätze");
+text!(filter, "Filter", "Filter");
+text!(clear_filters, "Clear filters", "Filter zurücksetzen");
 text!(more_filters, "Amount & date", "Betrag & Datum");
 text!(more_filters_active, "Amount & date •", "Betrag & Datum •");
-text!(amount_range_label, "Amount", "Betrag");
-text!(date_range_label, "Date", "Datum");
+text!(amount_from, "Amount from", "Betrag von");
+text!(amount_to, "Amount to", "Betrag bis");
+text!(date_from, "Date from", "Datum von");
+text!(date_to, "Date to", "Datum bis");
 text!(min_placeholder, "min", "min");
 text!(max_placeholder, "max", "max");
 text!(date_placeholder, "dd.mm.yyyy", "tt.mm.jjjj");
@@ -30,8 +35,34 @@ text!(
     "Wähle einen Umsatz, um Details zu sehen und die Kategorie zu setzen."
 );
 
+text!(key_move, "Next or previous", "Nächster oder voriger");
+text!(key_category, "Set the category", "Kategorie setzen");
+text!(key_pick, "Select for several", "Für mehrere auswählen");
+text!(
+    accept_suggestion,
+    "Accept suggestion",
+    "Vorschlag übernehmen"
+);
+text!(
+    dismiss_suggestion,
+    "Dismiss suggestion",
+    "Vorschlag verwerfen"
+);
+text!(source_manual, "set by you", "von dir gesetzt");
+text!(source_user_rule, "by your rule", "durch deine Regel");
+text!(
+    source_seed_rule,
+    "by a built-in rule",
+    "durch eine vorgegebene Regel"
+);
+
 // Multi-select / bulk assignment
 text!(selected_count(n: usize), "{n} selected", "{n} ausgewählt");
+text!(
+    selected_count_hidden(n: usize, hidden: usize),
+    "{n} selected, {hidden} not shown",
+    "{n} ausgewählt, {hidden} nicht angezeigt"
+);
 text!(category_prefix_short, "Set", "Setzen");
 text!(assign_category, "Category…", "Kategorie…");
 text!(
@@ -72,11 +103,6 @@ text!(
     exported_rows(n: usize, file: &str),
     "Exported {n} transaction(s) to {file}.",
     "{n} Umsatz/Umsätze nach {file} exportiert."
-);
-text!(
-    export_failed(message: &str),
-    "Export failed: {message}",
-    "Export fehlgeschlagen: {message}"
 );
 /// The CSV column titles, in the order the export writes them.
 pub(crate) const fn export_columns(language: Language) -> [&'static str; 8] {

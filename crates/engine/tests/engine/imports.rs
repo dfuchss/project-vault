@@ -110,12 +110,16 @@ fn differently_worded_exports_of_the_same_rows_are_stored_once() {
     assert_eq!(outcome.stored, 0);
     let view = test.engine.account_view(&account).unwrap();
     assert_eq!(view.transactions.len(), 4);
-    let names: Vec<_> = view
-        .imports
-        .iter()
-        .map(|b| b.source_name.as_str())
+    let imports = view.imports.iter();
+    let imports: Vec<_> = imports
+        .map(|batch| (batch.source_name.as_str(), batch.check))
         .collect();
-    assert_eq!(names, ["second.csv", "first.csv"]);
+    // A CSV export states no opening balance.
+    let unverifiable = Some(StatementCheck::NotVerifiable);
+    assert_eq!(
+        imports,
+        [("second.csv", unverifiable), ("first.csv", unverifiable)]
+    );
 
     test.engine.delete_import(&view.imports[1].id).unwrap();
     let view = test.engine.account_view(&account).unwrap();

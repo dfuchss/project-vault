@@ -15,6 +15,11 @@ pub(crate) fn rules_view(state: State<'_, AppState>) -> CommandResult<RulesView>
 }
 
 #[tauri::command(async)]
+pub(crate) fn rules_without_counts(state: State<'_, AppState>) -> CommandResult<RulesView> {
+    state.engine()?.rules_without_counts()
+}
+
+#[tauri::command(async)]
 pub(crate) fn add_rule(state: State<'_, AppState>, rule: RuleInput) -> CommandResult<()> {
     state.engine()?.add_rule(&rule)
 }

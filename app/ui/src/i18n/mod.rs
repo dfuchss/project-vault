@@ -3,9 +3,6 @@
 //! text follows a switch at once. German banking terms (Girokonto, Depot, Umsatzliste, …) stay in
 //! both languages on purpose.
 
-// The texts of the Kotlin app were ported as a whole, before the screens that show them.
-#![allow(dead_code)]
-
 pub(crate) mod account_detail;
 pub(crate) mod classification;
 pub(crate) mod common;

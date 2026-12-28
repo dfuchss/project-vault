@@ -1,5 +1,5 @@
-//! Dates without a time, as ISO texts on the wire. They only compare and print; calendar
-//! arithmetic happens in the backend.
+//! Dates without a time, as ISO texts on the wire. They compare, print and move by
+//! whole months; all other calendar arithmetic happens in the backend.
 
 use std::{fmt, str::FromStr};
 
@@ -49,6 +49,20 @@ impl CalendarDate {
 
     pub const fn calendar_month(self) -> CalendarMonth {
         self.month
+    }
+
+    /// The same day `months` later (or earlier), or the last day of a month that is too short.
+    /// `None` outside the calendar.
+    pub fn plus_months(self, months: i32) -> Option<Self> {
+        let index = i32::from(self.year()) * 12 + i32::from(self.month()) - 1;
+        let index = index.checked_add(months)?;
+        let year = i16::try_from(index.div_euclid(12)).ok()?;
+        let number = i8::try_from(index.rem_euclid(12) + 1).ok()?;
+        let month = CalendarMonth::new(year, number)?;
+        Some(Self {
+            month,
+            day: self.day.min(month.days()),
+        })
     }
 }
 
@@ -191,6 +205,22 @@ mod tests {
         ] {
             assert_eq!(text.parse::<CalendarDate>(), Err(InvalidDate), "{text}");
         }
+    }
+
+    #[test]
+    fn months_are_added_and_short_ones_end_early() {
+        let date = |text: &str| text.parse::<CalendarDate>().unwrap();
+        for (from, months, to) in [
+            ("2026-07-15", 1, "2026-08-15"),
+            ("2026-01-31", 1, "2026-02-28"),
+            ("2026-11-30", 3, "2027-02-28"),
+            ("2026-01-15", -1, "2025-12-15"),
+            ("2024-02-29", 12, "2025-02-28"),
+        ] {
+            assert_eq!(date(from).plus_months(months), Some(date(to)), "{from}");
+        }
+        assert_eq!(date("9999-12-01").plus_months(1), None);
+        assert_eq!(date("2026-01-01").plus_months(i32::MAX), None);
     }
 
     #[test]

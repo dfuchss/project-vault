@@ -13,10 +13,18 @@ text!(
 text!(tab_rules, "Rules", "Regeln");
 text!(tab_models, "Models", "Modelle");
 text!(tab_actions, "Actions", "Aktionen");
+text!(tab_categories, "Categories", "Kategorien");
+text!(loading, "Loading…", "Lade…");
+text!(
+    load_failed,
+    "This could not be loaded.",
+    "Das konnte nicht geladen werden."
+);
+text!(try_again, "Try again", "Erneut versuchen");
 
 // Rules tab: list + filters
 text!(
-    rules_header(shown: usize, total: usize),
+    rules_header(shown: &str, total: &str),
     "Keyword rules ({shown} of {total})",
     "Stichwortregeln ({shown} von {total})"
 );
@@ -25,11 +33,11 @@ text!(
     "Tier 1. The first rule whose keyword appears in a transaction's text commits its category — highest priority first, then the earliest position in the text, then the longest keyword.",
     "Stufe 1. Die erste Regel, deren Stichwort im Text eines Umsatzes vorkommt, setzt dessen Kategorie — höchste Priorität zuerst, dann die früheste Stelle im Text, dann das längste Stichwort."
 );
-text!(add_rule_button, "+ Add rule", "+ Regel hinzufügen");
+text!(add_rule_button, "Add rule", "Regel hinzufügen");
 text!(
-    search_keyword_placeholder,
-    "Search keyword",
-    "Stichwort suchen"
+    search_rules_placeholder,
+    "Search keyword, category or source",
+    "Stichwort, Kategorie oder Herkunft suchen"
 );
 text!(source_prefix, "Source", "Herkunft");
 text!(source_any, "Any source", "Beliebige Herkunft");
@@ -45,10 +53,19 @@ text!(column_keyword, "Keyword", "Stichwort");
 text!(column_category, "Category", "Kategorie");
 text!(column_priority, "Priority", "Priorität");
 text!(column_matches, "Matches", "Treffer");
+text!(counting, "counting", "wird gezählt");
+text!(edit_item(name: &str), "Edit {name}", "{name} bearbeiten");
+text!(delete_item(name: &str), "Delete {name}", "{name} löschen");
+text!(
+    keyword_too_short,
+    "At least two characters",
+    "Mindestens zwei Zeichen"
+);
+text!(not_a_whole_number, "Not a whole number", "Keine ganze Zahl");
 text!(
     matches_hint,
-    "How many of your transactions this keyword occurs in — not how many it wins, since a higher-priority rule may take them.",
-    "In wie vielen deiner Umsätze dieses Stichwort vorkommt — nicht wie viele es gewinnt, denn eine Regel mit höherer Priorität kann sie übernehmen."
+    "Matches: how many of your transactions the keyword occurs in — not how many it wins, since a higher-priority rule may take them.",
+    "Treffer: in wie vielen deiner Umsätze das Stichwort vorkommt — nicht wie viele es gewinnt, denn eine Regel mit höherer Priorität kann sie übernehmen."
 );
 text!(
     no_rules_match_filter,
@@ -198,6 +215,16 @@ text!(
     "Standard {value}"
 );
 text!(
+    reset_to_defaults,
+    "Reset to defaults",
+    "Auf Standard zurücksetzen"
+);
+text!(
+    settings_apply_note,
+    "They apply from the next import or re-run on; existing suggestions stay.",
+    "Sie gelten ab dem nächsten Import oder erneuten Durchlauf; bestehende Vorschläge bleiben."
+);
+text!(
     settings_scope_note,
     "These settings are stored in the vault file, so they travel with your data.",
     "Diese Einstellungen werden in der Vault-Datei gespeichert und wandern so mit deinen Daten mit."
@@ -239,11 +266,7 @@ text!(
     "Drops every automatically-set category first, then classifies again. Transactions you set manually are never touched.",
     "Verwirft zuerst jede automatisch gesetzte Kategorie und klassifiziert dann erneut. Manuell gesetzte Umsätze bleiben unberührt."
 );
-text!(
-    scope_affects(n: usize),
-    "affects {n} transaction(s)",
-    "betrifft {n} Umsatz/Umsätze"
-);
+text!(scope_affects(n: &str), "affects {n}", "betrifft {n}");
 text!(
     manual_always_respected,
     "Transactions you categorized yourself are MANUAL and are never overwritten by either scope.",
@@ -255,16 +278,26 @@ text!(
     "Klassifizierung erneut ausführen?"
 );
 text!(
-    reclassify_confirm_body(n: usize, scope: &str),
-    "{n} transaction(s) will be re-examined ({scope}). Manual categories are kept. This can't be undone automatically.",
-    "{n} Umsatz/Umsätze werden erneut geprüft ({scope}). Manuelle Kategorien bleiben erhalten. Das kann nicht automatisch rückgängig gemacht werden."
+    reclassify_confirm_body(n: &str, scope: &str),
+    "This run re-examines {n} ({scope}). Manual categories are kept. This can't be undone automatically.",
+    "Dieser Lauf prüft {n} erneut ({scope}). Manuelle Kategorien bleiben erhalten. Das kann nicht automatisch rückgängig gemacht werden."
 );
 text!(reclassify_confirm, "Run", "Ausführen");
 text!(reclassify_running, "Re-classifying…", "Klassifiziere neu…");
 text!(
-    reclassify_result(cleared: usize, committed: usize, suggested: usize),
-    "Re-classified: {cleared} category/categories reset, {committed} committed by rules, {suggested} suggestion(s) to review.",
-    "Neu klassifiziert: {cleared} Kategorie(n) zurückgesetzt, {committed} per Regel gesetzt, {suggested} Vorschlag/Vorschläge zu prüfen."
+    reclassify_embedding(done: &str, total: &str),
+    "The embedding model reads {done} of {total} texts…",
+    "Das Embedding-Modell liest {done} von {total} Texten…"
+);
+text!(
+    reclassify_embedding_failed,
+    "The embedding model failed, so only the statistical model made suggestions.",
+    "Das Embedding-Modell ist ausgefallen, daher kommen die Vorschläge nur vom statistischen Modell."
+);
+text!(
+    reclassify_result(cleared: &str, committed: &str, suggested: &str),
+    "Re-classified. Categories reset: {cleared}, committed by rules: {committed}, suggestions to review: {suggested}.",
+    "Neu klassifiziert. Kategorien zurückgesetzt: {cleared}, per Regel gesetzt: {committed}, Vorschläge zu prüfen: {suggested}."
 );
 text!(
     no_accounts_to_classify,
@@ -306,13 +339,13 @@ text!(
 );
 text!(
     explain_pick_prompt,
-    "Pick a transaction on the left to see why it got the category it has.",
-    "Wähle links einen Umsatz, um zu sehen, warum er seine Kategorie bekommen hat."
+    "Pick a transaction to see why it got the category it has.",
+    "Wähle einen Umsatz, um zu sehen, warum er seine Kategorie bekommen hat."
 );
 text!(
     explain_type_prompt,
-    "Type a counterparty or purpose on the left, and set the amount — the sign changes the answer.",
-    "Gib links einen Zahlungspartner oder Verwendungszweck ein und setze den Betrag — das Vorzeichen ändert die Antwort."
+    "Type a counterparty or purpose, and set the amount — the sign changes the answer.",
+    "Gib einen Zahlungspartner oder Verwendungszweck ein und setze den Betrag — das Vorzeichen ändert die Antwort."
 );
 text!(
     explain_text_label,
@@ -332,11 +365,10 @@ text!(
 );
 text!(explain_computing, "Working…", "Berechne…");
 text!(
-    explain_model_basis(prototypes: usize, examples: usize),
-    "Tier 2 built from {prototypes} category prototype(s) and {examples} labeled transaction(s).",
-    "Stufe 2 aus {prototypes} Kategorie-Prototyp(en) und {examples} kategorisierten Umsätzen gebaut."
+    explain_model_basis(prototypes: &str, examples: &str),
+    "What Tier 2 is built from: category prototypes: {prototypes}, labeled transactions: {examples}.",
+    "Grundlage von Stufe 2: Kategorie-Prototypen: {prototypes}, kategorisierte Umsätze: {examples}."
 );
-text!(explain_current_category, "Currently", "Aktuell");
 text!(explain_currently_suggested, "Suggested", "Vorgeschlagen");
 text!(
     explain_uncategorized,
@@ -360,6 +392,8 @@ text!(
     "A zero amount carries no direction, so nothing is ruled out.",
     "Ein Betrag von null hat keine Richtung, also wird nichts ausgeschlossen."
 );
+text!(explain_kind_allowed, "allowed", "zulässig");
+text!(explain_kind_excluded, "ruled out", "ausgeschlossen");
 text!(
     explain_admissible(n: usize),
     "{n} admissible",
@@ -394,6 +428,16 @@ text!(
 );
 text!(column_position, "At", "Pos.");
 text!(column_verdict, "Verdict", "Ergebnis");
+text!(
+    explain_rule_wins(keyword: &str),
+    "“{keyword}” wins and sets the category.",
+    "„{keyword}“ gewinnt und setzt die Kategorie."
+);
+text!(
+    explain_no_rule_admissible,
+    "Keywords occur in this text, but none of their rules may apply, so the decision falls to Tier 2.",
+    "Stichwörter kommen in diesem Text vor, aber keine ihrer Regeln ist zulässig — die Entscheidung fällt an Stufe 2."
+);
 text!(verdict_winner, "wins", "gewinnt");
 text!(verdict_outranked, "out-ranked", "überstimmt");
 text!(verdict_sign_rejected, "wrong sign", "falsches Vorzeichen");
@@ -465,8 +509,8 @@ text!(
 );
 text!(
     explain_unknown_tokens(n: usize),
-    "{n} word(s) the model has never seen",
-    "{n} Wort/Wörter, die das Modell nie gesehen hat"
+    "Words the model has never seen ({n})",
+    "Wörter, die das Modell nie gesehen hat ({n})"
 );
 text!(
     explain_all_unknown,

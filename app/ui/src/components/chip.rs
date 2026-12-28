@@ -3,10 +3,15 @@
 use leptos::prelude::*;
 
 /// A pill for a value such as a category or an owner; `color` (a CSS colour) adds its dot.
+/// `dashed` marks one that is only a proposal.
 #[component]
-pub fn Chip(#[prop(optional, into)] color: Option<String>, children: Children) -> impl IntoView {
+pub fn Chip(
+    #[prop(optional, into)] color: Option<String>,
+    #[prop(optional)] dashed: bool,
+    children: Children,
+) -> impl IntoView {
     view! {
-        <span class="chip">
+        <span class="chip" class:dashed=dashed>
             {color.map(|color| view! { <Dot color /> })}
             <span class="ellipsis">{children()}</span>
         </span>
