@@ -15,6 +15,7 @@ dependencies {
     implementation(libs.onnxruntime)
 
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.serialization.json)
 }
 
 // Fetch the bundled multilingual embedding model (~128MB, gitignored) at build time if missing, so a
@@ -50,6 +51,8 @@ tasks.named("processResources") { dependsOn(fetchEmbeddingModel) }
 // The evaluation harness (ClassifierComparisonTest) reports precision/coverage curves on stdout —
 // the thresholds are re-tuned by reading them, so they must reach the console (as in :core:import).
 tasks.test {
+    // Set WRITE_GOLDEN=true to regenerate fixtures/golden/classification.json (see GoldenExportTest).
+    inputs.property("writeGolden", providers.environmentVariable("WRITE_GOLDEN").orElse("false"))
     testLogging {
         showStandardStreams = true
         events("passed", "skipped", "failed")
