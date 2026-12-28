@@ -4,9 +4,8 @@ Release builds update themselves from the repository's GitHub Releases through [
 
 ## Before the first release of the Rust app
 
-1. **tauri-self-update:** release a version with `Builder::manual_checks_only`, raise both tags in the workspace `Cargo.toml` to it, delete the `[patch]` block below them and run `cargo update -p tauri-plugin-self-update -p tauri-self-update-leptos`. Until then CI cannot build the app: the patch points to a folder beside the repository.
-2. **Branch protection:** require the status checks `check / Check macOS arm64`, `check / Check Linux x86_64` and `check / Check Windows x86_64`.
-3. Start the release workflow by hand once (a dry run) and try the files.
+1. **Branch protection:** require the status checks `check / Check macOS arm64`, `check / Check Linux x86_64` and `check / Check Windows x86_64`.
+2. Start the release workflow by hand once (a dry run) and try the files.
 
 ## How the update works
 
