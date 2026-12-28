@@ -2,11 +2,6 @@
 
 Release builds update themselves from the repository's GitHub Releases through [tauri-self-update](https://github.com/dfuchss/tauri-self-update), so every release has to contain the files the updater looks for, named the way it expects.
 
-## Before the first release of the Rust app
-
-1. **Branch protection:** require the status checks `check / Check macOS arm64`, `check / Check Linux x86_64` and `check / Check Windows x86_64`.
-2. Start the release workflow by hand once (a dry run) and try the files.
-
 ## How the update works
 
 The app never asks GitHub by itself (`manual_checks_only` in `app/src-tauri/src/updates.rs`): no check at the start and no timer. *Check now* in About Project Vault asks `https://api.github.com/repos/dfuchss/project-vault/releases/latest`. A newer release's file for the running machine is then downloaded, checked against the release's `SHA256SUMS` and staged next to the installation. A dot on the info button shows that an update waits, also after the next start. *Quit and update* (on macOS *Restart and update*) quits the app like the menu's Quit does, which closes the vault; then the app itself, started again as `project-vault --project-vault-apply-update`, swaps the installations. Releases are unsigned: the checksums guard against broken or swapped downloads, not against a compromised release.
@@ -29,6 +24,7 @@ The tag is `vX.Y.Z` and equals `version` in the workspace `Cargo.toml` (`tauri.c
 
 - **The embedding model** (about 135 MB) is compiled in: `build.features` in `tauri.conf.json` turns on `bundled-model` for every `cargo tauri build`. The build downloads it from Hugging Face at a fixed commit and checks its SHA-256, unless it lies in `models/multilingual-e5-small`. ONNX Runtime comes prebuilt with `ort`. There is none for Intel Macs, so that build has no suggestions by meaning.
 - **The notices** (`THIRD_PARTY_NOTICES.md` and the license of the model) are compiled into the UI and shown in About Project Vault, so the single-file builds carry them, too.
+- **The Mac signature** is ad hoc and made by the shared workflow. It covers the whole bundle; the one the linker makes covers only the program, and macOS may then call a downloaded app damaged.
 - **Oldest systems:** macOS 14 (`minimumSystemVersion`, which the Tauri CLI also makes the deployment target). Linux needs the glibc of the build machine, Ubuntu 24.04: 2.39. Windows needs the WebView2 Runtime and the Visual C++ Redistributable.
 
 ## Building a release
