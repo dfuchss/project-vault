@@ -939,17 +939,17 @@ private fun RecurringSeriesDialog(
  * drops off. The same rule decides the visible list and the hidden list, so "hidden" never means
  * "kept forever".
  */
-private fun RecurringSeries.worthListing(today: LocalDate): Boolean = isActive || today < forgettableAfter
+internal fun RecurringSeries.worthListing(today: LocalDate): Boolean = isActive || today < forgettableAfter
 
 /** Median of a list of longs (0 for empty). */
-private fun medianL(values: List<Long>): Long {
+internal fun medianL(values: List<Long>): Long {
     if (values.isEmpty()) return 0
     val s = values.sorted(); val m = s.size / 2
     return if (s.size % 2 == 1) s[m] else (s[m - 1] + s[m]) / 2
 }
 
 /** A manual series presented as a [RecurringSeries] so it merges with detected ones (key "manual:<id>"). */
-private fun ManualRecurring.toSeries(): RecurringSeries {
+internal fun ManualRecurring.toSeries(): RecurringSeries {
     val c = runCatching { Cadence.valueOf(cadence) }.getOrDefault(Cadence.MONTHLY)
     return RecurringSeries(
         merchantKey = "manual:$id",

@@ -27,6 +27,12 @@ dependencies {
     runtimeOnly(libs.slf4j.simple)
 
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.serialization.json)
+}
+
+tasks.test {
+    // Set WRITE_GOLDEN=true to regenerate fixtures/golden/dashboard.json (see DashboardGoldenExportTest).
+    inputs.property("writeGolden", providers.environmentVariable("WRITE_GOLDEN").orElse("false"))
 }
 
 compose.desktop {
