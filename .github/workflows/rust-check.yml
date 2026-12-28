@@ -1,0 +1,28 @@
+name: rust-check
+
+# The checks and debug builds of the shared Tauri workflows (dfuchss/actions). Changes to the documentation only skip
+# both; debug builds are kept for two weeks under the run's artifacts. Becomes check.yml once the Kotlin workflows of
+# that name are gone (docs/Releasing.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: dfuchss/actions/.github/workflows/tauri-check.yml@main
+
+  # `build.features` in tauri.conf.json turns on the embedding model, here as in releases.
+  debug-builds:
+    needs: check
+    if: needs.check.outputs.code == 'true'
+    uses: dfuchss/actions/.github/workflows/tauri-build.yml@main
+    with:
+      package: project-vault
+      app-name: Project Vault
+      bundle-id: org.fuchss.projectvault
+      debug: true

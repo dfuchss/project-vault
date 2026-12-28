@@ -6,6 +6,7 @@ text!(theme_system, "Theme: system", "Darstellung: System");
 text!(theme_light, "Theme: light", "Darstellung: hell");
 text!(theme_dark, "Theme: dark", "Darstellung: dunkel");
 text!(close_vault, "Close vault", "Vault schließen");
+text!(close, "Close", "Schließen");
 text!(navigation, "Navigation", "Navigation");
 text!(notifications, "Notifications", "Benachrichtigungen");
 text!(invalid_date, "Not a valid date", "Kein gültiges Datum");

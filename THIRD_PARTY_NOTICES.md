@@ -7,14 +7,15 @@ model, which is **redistributed** in the packaged app and therefore requires att
 ## Bundled embedding model — `multilingual-e5-small`
 
 Classification Tier 2 (semantic categorization) runs a bundled multilingual sentence-embedding model
-on-device. It is fetched at build time and packaged into the app's resources.
+on-device. It is fetched at build time and packaged into the app (not for Macs with an Intel processor).
 
 - **Bundled build:** [`Xenova/multilingual-e5-small`](https://huggingface.co/Xenova/multilingual-e5-small)
   — quantized ONNX + tokenizer, converted by Xenova.
 - **Original model:** [`intfloat/multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small)
   — by Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder, Furu Wei (Microsoft).
-- **License:** MIT (both the original model and the ONNX conversion). Full text ships with the app in
-  `core/classification/src/main/resources/EMBEDDING_MODEL_NOTICE.txt`.
+- **License:** MIT (both the original model and the ONNX conversion). The full text is in
+  `EMBEDDING_MODEL_NOTICE.txt`, which the app shows below this text (About Project Vault,
+  *Third-party notices*).
 
 Citations:
 
@@ -33,17 +34,27 @@ The Rust import (`crates/import/data`) contains data that PDF text extraction ne
 
 ## Key runtime libraries
 
-These are used as dependencies (not redistributed as source) and retain their own licenses:
+These are used as dependencies and retain their own licenses:
 
-| Component | Purpose | License |
-|---|---|---|
-| Apache PDFBox | PDF text extraction | Apache-2.0 |
-| lopdf (Rust) | PDF parsing | MIT |
-| ttf-parser (Rust) | embedded fonts of PDFs | MIT or Apache-2.0 |
-| ONNX Runtime (`com.microsoft.onnxruntime`) | runs the embedding model | MIT |
-| DJL HuggingFace tokenizers (`ai.djl.huggingface:tokenizers`) | tokenization for the model | Apache-2.0 |
-| SQLDelight + `sqlite-jdbc` | persistence / vault | Apache-2.0 |
-| JetBrains Compose Multiplatform | desktop UI | Apache-2.0 |
-| SLF4J (`slf4j-simple`) | logging backend | MIT |
+- **ONNX Runtime** — runs the embedding model — MIT, © Microsoft Corporation
+- **ort** — Rust bindings of ONNX Runtime — MIT or Apache-2.0
+- **Hugging Face tokenizers** — tokenization for the model — Apache-2.0
+- **SQLite** — the vault file — public domain
+- **rusqlite** — Rust bindings of SQLite — MIT
+- **lopdf** — PDF parsing — MIT
+- **ttf-parser** — embedded fonts of PDFs — MIT or Apache-2.0
+- **reqwest**, **rustls** — live prices over HTTPS — MIT or Apache-2.0
+- **Tauri** — desktop app framework — MIT or Apache-2.0
+- **Leptos** — user interface — MIT
+- **Lucide** — icons — ISC
+- **tauri-self-update** — updates of the app — MIT
+
+Only in the former Kotlin app:
+
+- **Apache PDFBox** — PDF text extraction — Apache-2.0
+- **DJL HuggingFace tokenizers** (`ai.djl.huggingface:tokenizers`) — tokenization for the model — Apache-2.0
+- **SQLDelight**, **sqlite-jdbc** — persistence — Apache-2.0
+- **JetBrains Compose Multiplatform** — desktop UI — Apache-2.0
+- **SLF4J** (`slf4j-simple`) — logging backend — MIT
 
 See each project's distribution for the authoritative license text.

@@ -1,5 +1,6 @@
 //! The frame around the screens: the top bar and the sidebar.
 
+use crate::about::AboutButton;
 use crate::api::Theme;
 use crate::components::button::IconButton;
 use crate::components::icon::Icon;
@@ -45,6 +46,7 @@ fn TopBar() -> impl IntoView {
             <Brand />
             <span class="vault-name ellipsis">{vault_name}</span>
             <AppearanceButtons />
+            <AboutButton />
             <IconButton
                 icon=icondata::LuLogOut
                 label=localized(texts::close_vault)

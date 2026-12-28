@@ -129,4 +129,8 @@ commands! {
     pub fn choose_statements(title: &str) -> Option<Vec<String>>;
     /// Asks where to write a CSV export; None if the user cancels.
     pub fn choose_export_target(title: &str, file_name: &str) -> Option<String>;
+
+    // About.
+    /// Opens the project's page on GitHub in the browser.
+    pub fn open_repository() -> ();
 }

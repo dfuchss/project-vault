@@ -1,0 +1,7 @@
+# Text files are checked out with LF on every system, also on Windows (as on CI machines): the
+# shell scripts run in Git Bash, and sources read with include_str! must not change.
+* text=auto eol=lf
+gradlew.bat -text
+
+# Test data is compared byte for byte.
+fixtures/** -text

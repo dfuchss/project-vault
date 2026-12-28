@@ -8,6 +8,11 @@ repository.workspace = true
 authors.workspace = true
 description.workspace = true
 
+[features]
+# With the app's feature of the same name: a debug build shows the state of the real updater
+# instead of the offline one (docs/Releasing.md).
+update-testing = []
+
 [dependencies]
 icondata = { version = "0.7", default-features = false, features = ["lucide"] }
 js-sys = "0.3"
@@ -15,6 +20,7 @@ leptos = { version = "0.8", features = ["csr"] }
 leptos_icons = "0.7"
 serde.workspace = true
 serde-wasm-bindgen = "0.6"
+tauri-self-update-leptos.workspace = true
 vault-protocol.workspace = true
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"

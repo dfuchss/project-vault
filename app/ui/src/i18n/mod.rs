@@ -3,6 +3,7 @@
 //! text follows a switch at once. German banking terms (Girokonto, Depot, Umsatzliste, …) stay in
 //! both languages on purpose.
 
+pub(crate) mod about;
 pub(crate) mod account_detail;
 pub(crate) mod classification;
 pub(crate) mod common;

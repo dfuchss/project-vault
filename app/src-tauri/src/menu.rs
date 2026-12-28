@@ -1,10 +1,23 @@
 //! The macOS menu bar, in the app's language. The other platforms have none.
 
-use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem as Item, Submenu};
-use tauri::{AppHandle, Wry};
-use vault_protocol::Language;
+use crate::window;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem as Item, Submenu};
+use tauri::{AppHandle, Emitter, Wry};
+use vault_protocol::{ABOUT_EVENT, Language};
 
 const APP_NAME: &str = "Project Vault";
+const ABOUT_ITEM: &str = "about";
+
+/// Lets the page show its About dialog when the user chooses it in the menu bar.
+pub(crate) fn listen(app: &AppHandle) {
+    app.on_menu_event(|app, event| {
+        if event.id() == ABOUT_ITEM {
+            window::focus_main(app);
+            // Without a window there is nobody to tell.
+            let _ = app.emit_to(window::MAIN_WINDOW, ABOUT_EVENT, ());
+        }
+    });
+}
 
 /// Replaces the menu bar with one in `language`.
 pub(crate) fn apply(app: &AppHandle, language: Language) {
@@ -21,28 +34,18 @@ fn app_menu(app: &AppHandle, language: Language) -> tauri::Result<Menu<Wry>> {
 
 fn application(app: &AppHandle, language: Language) -> tauri::Result<Submenu<Wry>> {
     let text = |english, german| Some(language.pick(english, german));
-    let about = AboutMetadata {
-        name: Some(APP_NAME.to_owned()),
-        version: Some(env!("CARGO_PKG_VERSION").to_owned()),
-        copyright: app.config().bundle.copyright.clone(),
-        credits: text(
-            "Local-first, privacy-first personal finance analyzer.",
-            "Lokale Finanzanalyse, die deine Daten für sich behält.",
-        )
-        .map(str::to_owned),
-        icon: app.default_window_icon().cloned(),
-        ..AboutMetadata::default()
-    };
     let separator = || Item::separator(app);
     Submenu::with_items(
         app,
         APP_NAME,
         true,
         &[
-            &Item::about(
+            &MenuItem::with_id(
                 app,
-                text("About Project Vault", "Über Project Vault"),
-                Some(about),
+                ABOUT_ITEM,
+                language.pick("About Project Vault", "Über Project Vault"),
+                true,
+                None::<&str>,
             )?,
             &separator()?,
             &Item::services(app, text("Services", "Dienste"))?,

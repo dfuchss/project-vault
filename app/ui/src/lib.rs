@@ -8,6 +8,7 @@
 // Signals are handles; only debug builds make them large, with the place they were created at.
 #![allow(clippy::large_types_passed_by_value)]
 
+mod about;
 pub mod api;
 pub mod components;
 pub mod format;
@@ -21,6 +22,7 @@ mod state;
 mod tauri;
 mod vault_data;
 
+use crate::about::{About, AboutDialog};
 use crate::components::toast::ToastStack;
 use crate::frame::Frame;
 use crate::picker::VaultPicker;
@@ -43,12 +45,14 @@ pub fn run() {
 fn App() -> impl IntoView {
     let shell = Shell::provide();
     shell.load();
+    About::provide(shell);
     view! {
         <Show when=move || shell.loaded.get()>
             <Show when=move || shell.vault.with(Option::is_some) fallback=VaultPicker>
                 <Frame />
             </Show>
         </Show>
+        <AboutDialog />
         <ToastStack />
     }
 }

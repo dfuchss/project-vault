@@ -1,10 +1,11 @@
 //! The start screen: creates or opens a vault, or one of the recent ones.
 
+use crate::about::AboutButton;
 use crate::api::{self, CallError, OpenVault, RecentVault};
 use crate::components::button::{Button, ButtonKind, IconButton};
 use crate::components::card::Card;
 use crate::components::chip::{Badge, BadgeKind};
-use crate::frame::Brand;
+use crate::frame::{AppearanceButtons, Brand};
 use crate::i18n::{common, errors, shell as texts, use_language};
 use crate::state::{Shell, localized};
 use leptos::prelude::*;
@@ -88,7 +89,8 @@ pub(crate) fn VaultPicker() -> impl IntoView {
     view! {
         <main class="picker">
             <div class="picker-tools">
-                <crate::frame::AppearanceButtons />
+                <AppearanceButtons />
+                <AboutButton />
             </div>
             <Card class="picker-card">
                 <h1 class="picker-brand">

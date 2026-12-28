@@ -126,10 +126,22 @@ fn close(state: &AppState) -> CommandResult<()> {
     let Some(engine) = state.replace_engine(None) else {
         return Ok(());
     };
-    // A command that still works with it closes it when it is done.
-    let closed = Arc::into_inner(engine).map_or(Ok(()), Engine::close);
+    let closed = close_engine(engine);
     state.update_settings(|settings| settings.last_vault = None)?;
     closed
+}
+
+/// A command that still works with the vault closes it when it is done.
+fn close_engine(engine: Arc<Engine>) -> CommandResult<()> {
+    Arc::into_inner(engine).map_or(Ok(()), Engine::close)
+}
+
+/// Closes the file when the app quits; the next start opens the vault again.
+pub(crate) fn close_at_exit(state: &AppState) {
+    if let Some(engine) = state.replace_engine(None) {
+        // Every change is saved already, and there is no window left to report to.
+        let _ = close_engine(engine);
+    }
 }
 
 /// The open vault, if any.
@@ -167,7 +179,8 @@ mod tests {
         let before = state(folder.path());
         let opened = open_with(&before, &path, Engine::create).unwrap();
         assert_eq!(opened.name, "household.pvault");
-        drop(before);
+        close_at_exit(&before);
+        assert!(before.engine().is_err());
         let after = state(folder.path());
         reopen_last(&after);
         assert!(after.engine().is_ok());

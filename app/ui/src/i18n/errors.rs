@@ -25,6 +25,11 @@ text!(
     "Die Datei konnte nicht geschrieben werden: {detail}"
 );
 text!(
+    browser_not_opened(detail: &str),
+    "The browser could not be opened: {detail}",
+    "Der Browser konnte nicht geöffnet werden: {detail}"
+);
+text!(
     unexpected(detail: &str),
     "Something went wrong: {detail}",
     "Etwas ist schiefgelaufen: {detail}"
@@ -44,6 +49,7 @@ fn command_error(language: Language, error: &CommandError) -> String {
         CommandError::VaultUnusable { detail } => return vault_unusable(language, detail),
         CommandError::SettingsNotSaved { detail } => return settings_not_saved(language, detail),
         CommandError::FileNotWritten { detail } => return file_not_written(language, detail),
+        CommandError::BrowserNotOpened { detail } => return browser_not_opened(language, detail),
         CommandError::NoVaultOpen => language.pick("No vault is open.", "Kein Vault ist geöffnet."),
         CommandError::Missing { .. } => language.pick(
             "This no longer exists. Reload the view.",

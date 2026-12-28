@@ -7,6 +7,18 @@
       "description": "Automerge non-major updates",
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true
+    },
+    {
+      "description": "The Linux runners stay on the oldest supported Ubuntu LTS: the AppImage needs at least the build machine's glibc",
+      "matchDatasources": ["github-runners"],
+      "matchDepNames": ["ubuntu"],
+      "enabled": false
+    },
+    {
+      "description": "Release candidates of ort break their API and bring another ONNX Runtime: merge by hand",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["ort"],
+      "automerge": false
     }
   ]
 }

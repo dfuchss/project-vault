@@ -40,7 +40,7 @@ pub use domain::{
     allowed_kinds_for_amount, category_allowed_for_amount,
 };
 pub use error::{CommandError, InputField, Item};
-pub use events::{EMBEDDER_EVENT, EmbedderStatus, PROGRESS_EVENT};
+pub use events::{ABOUT_EVENT, EMBEDDER_EVENT, EmbedderStatus, PROGRESS_EVENT};
 pub use explanation::{
     AccountDefault, DecisionOutcome, EmbeddingDetails, EmbeddingStep, ExplainRequest,
     ExplanationView, MatchingRule, MergeStep, MergeVerdict, ModelState, Proposal, RuleVerdict,

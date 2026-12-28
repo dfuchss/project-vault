@@ -71,6 +71,7 @@ const COMMANDS: &[&str] = &[
     "embedding_available",
     "choose_statements",
     "choose_export_target",
+    "open_repository",
 ];
 
 fn main() {

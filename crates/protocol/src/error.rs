@@ -48,6 +48,10 @@ pub enum CommandError {
     FileNotWritten {
         detail: String,
     },
+    /// The web browser did not open a page.
+    BrowserNotOpened {
+        detail: String,
+    },
 }
 
 /// Something a command refers to by its id.

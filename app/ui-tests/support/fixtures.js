@@ -58,6 +58,8 @@ async function startServer() {
 /** The app as a test drives it: its page, its backend and the answers of the file dialogs. */
 class App {
   #dialogAnswers = [];
+  /** How often the UI asked for the project's page in the browser. */
+  repositoryOpened = 0;
 
   constructor({ page, dir, origin }) {
     Object.assign(this, { page, dir, origin, configDir: join(dir, 'config') });
@@ -74,6 +76,10 @@ class App {
   }
 
   async #invoke(cmd, args) {
+    if (cmd === 'open_repository') {
+      this.repositoryOpened += 1;
+      return { ok: null };
+    }
     if (!/^choose_/.test(cmd)) return this.bridge.call('main', cmd, args);
     if (this.#dialogAnswers.length === 0) return { error: `no answer prepared for ${cmd}` };
     return { ok: this.#dialogAnswers.shift() };

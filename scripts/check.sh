@@ -26,6 +26,28 @@ if grep -F 'project-vault feature "ui-bridge"' <<<"$tree"; then
     exit 1
 fi
 
+# Likewise `update-testing` of the app and the UI, and the updater library's `dev-release-dir`: a
+# shipped build with them would install whatever the folder in PROJECT_VAULT_DEV_RELEASE_DIR holds.
+step "update-testing stays out of the app"
+if git ls-files --cached --others --exclude-standard '*tauri*.conf.json' | xargs grep -n 'update-testing'; then
+    echo "tauri.conf.json turns on update-testing" >&2
+    exit 1
+fi
+if grep -F 'project-vault feature "update-testing"' <<<"$tree"; then
+    echo "project-vault's default features turn on update-testing (see above)" >&2
+    exit 1
+fi
+tree=$(cargo tree --locked --target all -e features -i vault-ui -p vault-ui)
+if grep -F 'vault-ui feature "update-testing"' <<<"$tree"; then
+    echo "vault-ui's default features turn on update-testing (see above)" >&2
+    exit 1
+fi
+tree=$(cargo tree --locked --target all -e features -i tauri-plugin-self-update -p project-vault)
+if grep -F 'tauri-plugin-self-update feature "dev-release-dir"' <<<"$tree"; then
+    echo "project-vault's default features turn on dev-release-dir (see above)" >&2
+    exit 1
+fi
+
 # The app embeds app/ui/dist, so the UI is built before the app is compiled.
 step "trunk build"
 (cd app/ui && trunk build)

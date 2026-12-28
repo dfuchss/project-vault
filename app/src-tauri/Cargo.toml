@@ -19,6 +19,12 @@ bundled-model = ["vault-classification/bundled-model"]
 # builds only; scripts/check.sh keeps it out of the app.
 # The demo vaults of the tests are part of it (src/demo).
 ui-bridge = ["dep:jiff", "dep:rust_decimal"]
+# Trying an update by hand (docs/Releasing.md): the updater runs in debug builds too, and the
+# library's feature `dev-release-dir` lets a release build (a bundle to test) honour
+# PROJECT_VAULT_DEV_RELEASE_DIR, a folder to update from instead of GitHub. Never in shipped
+# builds: releases are unsigned, so whoever sets the variable could hand the app any "update".
+# scripts/check.sh keeps it out of the app's defaults.
+update-testing = ["tauri-plugin-self-update/dev-release-dir"]
 
 [dependencies]
 jiff = { workspace = true, optional = true }
@@ -27,12 +33,17 @@ serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-self-update.workspace = true
 tauri-plugin-single-instance.workspace = true
 tempfile.workspace = true
 vault-classification.workspace = true
 vault-engine.workspace = true
 vault-protocol.workspace = true
 vault-quotes.workspace = true
+
+[dev-dependencies]
+tauri = { workspace = true, features = ["test"] }
 
 [build-dependencies]
 tauri-build.workspace = true

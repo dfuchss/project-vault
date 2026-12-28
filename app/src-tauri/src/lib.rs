@@ -14,18 +14,26 @@ mod settings;
 mod state;
 #[cfg(feature = "ui-bridge")]
 mod ui_bridge;
+mod updates;
 mod vault;
 mod window;
 
 use settings::{FOLDER_VARIABLE, SettingsStore};
 use state::AppState;
 use std::path::PathBuf;
-use tauri::{App, AppHandle, Builder, Manager, Wry};
+use tauri::{App, AppHandle, Builder, Manager, RunEvent, Wry};
 use vault_protocol::Language;
 
 /// Builds and runs the application.
 #[expect(clippy::too_many_lines, reason = "one line per command")]
 pub fn run() {
+    // The process may be the swap helper of an update: it has no window and must run before
+    // anything else, also before the single-instance plugin hands it over to the running app.
+    if let Some(exit_code) =
+        tauri_plugin_self_update::helper::run_if_requested(&updates::identity())
+    {
+        std::process::exit(exit_code);
+    }
     with_plugins(Builder::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
@@ -96,12 +104,27 @@ pub fn run() {
             commands::classification::embedding_available,
             commands::files::choose_statements,
             commands::files::choose_export_target,
+            updates::open_repository,
         ])
-        .run(tauri::generate_context!())
-        .unwrap_or_else(|error| panic!("error while running Project Vault: {error}"));
+        .build(tauri::generate_context!())
+        .unwrap_or_else(|error| panic!("error while starting Project Vault: {error}"))
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                quitting(app);
+            }
+        });
 }
 
-/// Adds the plugins; they are used from Rust only. The updater goes here once it exists.
+/// The app ends, by whatever way: the menu, the last window or an update to install.
+fn quitting(app: &AppHandle) {
+    // Absent if the app already failed to start.
+    if let Some(state) = app.try_state::<AppState>() {
+        vault::close_at_exit(&state);
+    }
+}
+
+/// Adds the plugins, which are used from Rust only. The updater follows in [`setup`], as it needs
+/// the settings folder.
 fn with_plugins(builder: Builder<Wry>) -> Builder<Wry> {
     let builder = builder.plugin(tauri_plugin_dialog::init());
     // UI test runs may run next to the real app.
@@ -125,10 +148,14 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     // UI tests: no dock icon and no focus taken (see `ui_bridge`).
     #[cfg(all(feature = "ui-bridge", target_os = "macos"))]
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-    let state = AppState::new(SettingsStore::load(settings_folder(app)?));
+    let folder = settings_folder(app)?;
+    updates::add_updater(app.handle(), &folder)?;
+    let state = AppState::new(SettingsStore::load(folder));
     vault::reopen_last(&state);
     let settings = state.settings();
     preferences::apply_theme(app.handle(), settings.theme);
+    #[cfg(target_os = "macos")]
+    menu::listen(app.handle());
     apply_menu(app.handle(), settings.language);
     if state.engine().is_ok() {
         vault::warm_up(app.handle(), state.embedder());
@@ -178,19 +205,27 @@ mod tests {
         assert_eq!(handler, manifest);
         let capability: serde_json::Value =
             serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
-        let granted: BTreeSet<String> = capability["permissions"]
+        let (own, foreign): (Vec<&str>, Vec<&str>) = capability["permissions"]
             .as_array()
             .unwrap()
             .iter()
             .map(|permission| permission.as_str().unwrap())
-            // Listening to events is the only thing the page takes from Tauri itself.
-            .filter(|permission| !permission.starts_with("core:event:"))
-            .map(|permission| {
-                let name = permission.strip_prefix("allow-");
-                name.expect("only the app's own commands").replace('-', "_")
-            })
+            .partition(|permission| permission.starts_with("allow-"));
+        let granted: BTreeSet<String> = own
+            .iter()
+            .map(|permission| permission["allow-".len()..].replace('-', "_"))
             .collect();
         assert_eq!(handler, granted);
+        // All the page takes from Tauri and the plugins: events, and the updater's status and
+        // commands.
+        assert_eq!(
+            foreign,
+            [
+                "core:event:allow-listen",
+                "core:event:allow-unlisten",
+                "self-update:default"
+            ]
+        );
     }
 
     /// The app must not reach the network from the web page.

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The main window: the app's own commands and listening to their events. The plugins are used from Rust only and get no permission.",
+  "description": "The main window: the app's own commands, listening to their events, and the updater's status and commands (self-update:default, in builds with an updater). The other plugins are used from Rust only and get no permission.",
   "windows": [
     "main"
   ],
@@ -73,7 +73,9 @@
     "allow-embedding-available",
     "allow-choose-statements",
     "allow-choose-export-target",
+    "allow-open-repository",
     "core:event:allow-listen",
-    "core:event:allow-unlisten"
+    "core:event:allow-unlisten",
+    "self-update:default"
   ]
 }

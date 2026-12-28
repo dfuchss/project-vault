@@ -29,12 +29,14 @@ use tauri::{AppHandle, Listener, Manager, Url};
 /// What starts every line of the bridge on stdout (other output may share the stream).
 const PREFIX: &str = "@vault-bridge ";
 
-/// Commands that would show native dialogs on the test machine; the test runner answers them.
+/// Commands that would show native dialogs or the browser on the test machine; the test runner
+/// answers them.
 const REFUSED: &[&str] = &[
     "choose_new_vault",
     "choose_vault",
     "choose_statements",
     "choose_export_target",
+    "open_repository",
 ];
 
 /// One request line.

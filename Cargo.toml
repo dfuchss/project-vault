@@ -52,7 +52,12 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 tauri = "2.13"
 tauri-build = "2.8"
 tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
+# The app updates itself from its GitHub Releases (the owner's own library, MIT; the backend
+# plugin and the Leptos updates section), pinned to a release tag.
+tauri-plugin-self-update = { git = "https://github.com/dfuchss/tauri-self-update", tag = "v0.1.2" }
+tauri-self-update-leptos = { git = "https://github.com/dfuchss/tauri-self-update", tag = "v0.1.2" }
 tokio = { version = "1", features = ["rt", "macros"] }
 wiremock = "0.6"
 sha2 = "0.11"
@@ -66,6 +71,13 @@ unicode-normalization = "0.1"
 unicode-properties = { version = "0.1", default-features = false, features = ["general-category"] }
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 uuid = { version = "1", default-features = false, features = ["std", "v4"] }
+
+# Temporary, until a tagged release has `Builder::manual_checks_only`: takes the library from the
+# checkout beside this repository (branch `manual-checks`). CI has no such folder, so before the
+# first release: tag the library, raise the two tags above and remove this block.
+[patch."https://github.com/dfuchss/tauri-self-update"]
+tauri-plugin-self-update = { path = "../tauri-self-update/crates/tauri-plugin-self-update" }
+tauri-self-update-leptos = { path = "../tauri-self-update/crates/tauri-self-update-leptos" }
 
 # Keep target/ small: line tables are enough for backtraces in our own crates, and
 # dependencies need no debug info at all.

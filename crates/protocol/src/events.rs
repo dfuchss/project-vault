@@ -10,6 +10,9 @@ pub const PROGRESS_EVENT: &str = "progress";
 /// [`EmbedderStatus`].
 pub const EMBEDDER_EVENT: &str = "embedder-status";
 
+/// Sent when the user chose "About Project Vault" in the macOS menu bar; without a payload.
+pub const ABOUT_EVENT: &str = "show-about";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmbedderStatus {
     /// Whether the model for suggestions by meaning works.
