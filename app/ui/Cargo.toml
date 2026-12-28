@@ -1,0 +1,45 @@
+[package]
+name = "vault-ui"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description.workspace = true
+
+[dependencies]
+icondata = { version = "0.7", default-features = false, features = ["lucide"] }
+js-sys = "0.3"
+leptos = { version = "0.8", features = ["csr"] }
+leptos_icons = "0.7"
+serde.workspace = true
+serde-wasm-bindgen = "0.6"
+vault-protocol.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "console",
+    "CssStyleDeclaration",
+    "Document",
+    "DomRect",
+    "DomTokenList",
+    "Element",
+    "Event",
+    "EventTarget",
+    "FocusEvent",
+    "HtmlDialogElement",
+    "HtmlElement",
+    "HtmlInputElement",
+    "KeyboardEvent",
+    "Location",
+    "MouseEvent",
+    "Node",
+    "NodeList",
+    "PointerEvent",
+    "ResizeObserver",
+    "Window",
+] }
+
+[lints]
+workspace = true

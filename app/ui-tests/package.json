@@ -1,0 +1,13 @@
+{
+  "name": "project-vault-ui-tests",
+  "private": true,
+  "description": "Click-through tests of the Project Vault UI in a browser against the app's real commands.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0"
+  }
+}

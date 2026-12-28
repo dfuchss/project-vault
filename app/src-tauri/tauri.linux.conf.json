@@ -1,0 +1,6 @@
+{
+  "productName": "project-vault",
+  "bundle": {
+    "targets": ["appimage"]
+  }
+}
