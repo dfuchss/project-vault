@@ -16,8 +16,15 @@ extern "C" {
     fn listen_to(event: &str, handler: &js_sys::Function) -> Result<Promise, JsValue>;
 }
 
-fn unexpected(detail: impl std::fmt::Debug) -> CallError {
-    CallError::Unexpected(format!("{detail:?}"))
+/// Something neither the user nor a command caused. Only the message is kept: the user has no use
+/// for the call stack that comes with a JavaScript error.
+fn unexpected(error: impl Into<JsValue>) -> CallError {
+    let error = error.into();
+    let detail = match error.dyn_ref::<js_sys::Error>() {
+        Some(error) => error.message().into(),
+        None => error.as_string().unwrap_or_else(|| format!("{error:?}")),
+    };
+    CallError::Unexpected(detail)
 }
 
 /// The arguments of a command: an object with each one under its camelCase name, as Tauri
