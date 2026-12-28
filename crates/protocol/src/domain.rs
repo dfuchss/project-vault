@@ -1,4 +1,5 @@
-//! The domain enums. Vaults store them by [`name`](AccountType::name), so the names are frozen.
+//! The domain enums. Vaults store most of them by [`name`](AccountType::name), so the names are
+//! frozen.
 
 use serde::{Deserialize, Serialize};
 
@@ -53,6 +54,60 @@ named_enum! {
         Expense = "EXPENSE",
         /// Movements between the user's own accounts (net-zero for analysis).
         Transfer = "TRANSFER",
+    }
+}
+
+named_enum! {
+    /// What kind of statement a file holds.
+    StatementKind {
+        /// A current or savings account.
+        Giro = "GIRO",
+        CreditCard = "CREDIT_CARD",
+        Depot = "DEPOT",
+    }
+}
+
+named_enum! {
+    /// Where a keyword rule came from.
+    RuleSource {
+        /// Built in.
+        Seed = "SEED",
+        /// Learned from a correction, or written by the user.
+        User = "USER",
+    }
+}
+
+named_enum! {
+    /// How the category of a transaction was set.
+    CategorySource {
+        /// Picked by the user, so no automatic step may change it.
+        Manual = "MANUAL",
+        UserRule = "USER_RULE",
+        SeedRule = "SEED_RULE",
+    }
+}
+
+named_enum! {
+    /// How often a series recurs.
+    Cadence {
+        Monthly = "MONTHLY",
+        Quarterly = "QUARTERLY",
+        Yearly = "YEARLY",
+    }
+}
+
+impl Cadence {
+    /// The value with the stored `name`; an unknown name counts as monthly.
+    pub fn from_stored(name: &str) -> Self {
+        Self::from_name(name).unwrap_or(Self::Monthly)
+    }
+
+    pub const fn months(self) -> i32 {
+        match self {
+            Self::Monthly => 1,
+            Self::Quarterly => 3,
+            Self::Yearly => 12,
+        }
     }
 }
 

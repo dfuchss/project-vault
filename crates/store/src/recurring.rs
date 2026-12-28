@@ -6,7 +6,7 @@ use jiff::civil::Date;
 
 use crate::{
     Cadence, StoreError, Vault,
-    column::{epoch_day, read_date, read_name},
+    column::{epoch_day, read_date, read_known_name},
     vault::{new_id, now},
 };
 
@@ -90,7 +90,8 @@ impl Vault {
                     id: row.get("id")?,
                     label: row.get("label")?,
                     category_id: row.get("categoryId")?,
-                    cadence: read_name(row, "cadence", Cadence::from_name)?,
+                    cadence: read_known_name(row, "cadence", Cadence::from_name)?
+                        .unwrap_or(Cadence::Monthly),
                     amount_cents: row.get("amountCents")?,
                     next_date: read_date(row, "nextDate")?,
                 })

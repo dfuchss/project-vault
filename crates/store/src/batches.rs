@@ -3,7 +3,7 @@ use rusqlite::Row;
 
 use crate::{
     BatchKind, StoreError, Vault,
-    column::{epoch_day, read_name, read_optional_date},
+    column::{epoch_day, read_known_name, read_optional_date},
     vault::{new_id, now},
 };
 
@@ -12,7 +12,8 @@ use crate::{
 pub struct ImportBatch {
     pub id: String,
     pub account_id: String,
-    pub kind: BatchKind,
+    /// `None` for a kind of a newer app version.
+    pub kind: Option<BatchKind>,
     /// The name of the imported file, or of the quote source.
     pub source_name: String,
     pub institution: Option<String>,
@@ -33,7 +34,7 @@ impl ImportBatch {
         Ok(Self {
             id: row.get("id")?,
             account_id: row.get("accountId")?,
-            kind: read_name(row, "kind", BatchKind::from_name)?,
+            kind: read_known_name(row, "kind", BatchKind::from_name)?,
             source_name: row.get("sourceName")?,
             institution: row.get("institution")?,
             statement_number: row.get("statementNumber")?,

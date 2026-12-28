@@ -8,59 +8,22 @@ pub use detect::{MIN_OCCURRENCES, detect};
 pub(crate) use price_levels::is_same_amount;
 
 use jiff::civil::Date;
+pub use vault_protocol::Cadence;
 
 use crate::month::plus_days;
 
-/// How often a series recurs. Vaults store it by [`name`](Self::name), so the names are frozen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Cadence {
-    Monthly,
-    Quarterly,
-    Yearly,
+const fn approximate_days(cadence: Cadence) -> i32 {
+    match cadence {
+        Cadence::Monthly => 30,
+        Cadence::Quarterly => 91,
+        Cadence::Yearly => 365,
+    }
 }
 
-impl Cadence {
-    /// Every value, in display order.
-    pub const ALL: [Self; 3] = [Self::Monthly, Self::Quarterly, Self::Yearly];
-
-    /// The stored name.
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Monthly => "MONTHLY",
-            Self::Quarterly => "QUARTERLY",
-            Self::Yearly => "YEARLY",
-        }
-    }
-
-    /// The value with the stored `name`; an unknown name counts as monthly.
-    pub fn from_stored(name: &str) -> Self {
-        Self::ALL
-            .into_iter()
-            .find(|cadence| cadence.name() == name)
-            .unwrap_or(Self::Monthly)
-    }
-
-    pub const fn months(self) -> i32 {
-        match self {
-            Self::Monthly => 1,
-            Self::Quarterly => 3,
-            Self::Yearly => 12,
-        }
-    }
-
-    pub(crate) const fn approximate_days(self) -> i32 {
-        match self {
-            Self::Monthly => 30,
-            Self::Quarterly => 91,
-            Self::Yearly => 365,
-        }
-    }
-
-    /// How long after its last occurrence a series still counts as alive: one period plus three
-    /// weeks for a drifting billing day, weekends and the odd skipped month.
-    pub(crate) const fn overdue_after_days(self) -> i32 {
-        self.approximate_days() + 21
-    }
+/// How long after its last occurrence a series still counts as alive: one period plus three
+/// weeks for a drifting billing day, weekends and the odd skipped month.
+pub(crate) const fn overdue_after_days(cadence: Cadence) -> i32 {
+    approximate_days(cadence) + 21
 }
 
 /// A step of the amount, such as a rent increase.
@@ -96,7 +59,7 @@ impl RecurringSeries {
     /// When an ended series stops being worth listing: after twice the time it took to declare it
     /// ended, but at least half a year.
     pub fn forgettable_after(&self) -> Date {
-        let days = (2 * self.cadence.overdue_after_days()).max(180);
+        let days = (2 * overdue_after_days(self.cadence)).max(180);
         plus_days(self.last_date, days)
     }
 

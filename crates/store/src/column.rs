@@ -37,14 +37,15 @@ pub(crate) fn read_name<T>(
     from_name(&name).ok_or(StoreError::UnknownName { column })
 }
 
-pub(crate) fn read_optional_name<T>(
+/// Like [`read_name`] for a column whose unknown names do no harm: they read as `None`, so a vault
+/// of a newer app version stays usable.
+pub(crate) fn read_known_name<T>(
     row: &Row<'_>,
     column: &'static str,
     from_name: fn(&str) -> Option<T>,
 ) -> Result<Option<T>, StoreError> {
     let name: Option<String> = row.get(column)?;
-    name.map(|name| from_name(&name).ok_or(StoreError::UnknownName { column }))
-        .transpose()
+    Ok(name.as_deref().and_then(from_name))
 }
 
 fn to_date(epoch_day: i64, column: &'static str) -> Result<Date, StoreError> {

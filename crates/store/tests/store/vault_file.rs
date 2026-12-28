@@ -1,9 +1,10 @@
 use std::fs;
 
+use jiff::civil::date;
 use rusqlite::Connection;
-use vault_store::{StoreError, Vault};
+use vault_store::{BatchKind, Cadence, NewManualRecurring, StoreError, Vault};
 
-use crate::support::{TestVault, add_giro, raw_connection, transaction, vault_path};
+use crate::support::{TestVault, add_giro, batch, raw_connection, transaction, vault_path};
 
 #[test]
 fn a_vault_may_move_between_threads() {
@@ -85,19 +86,35 @@ fn the_file_settings_match_the_kotlin_app() {
 }
 
 #[test]
-fn an_unknown_name_is_a_typed_error() {
+fn an_unknown_name_is_an_error_only_where_it_decides_something() {
     let test = TestVault::new();
     let account = add_giro(&test.vault);
     test.vault
         .insert_transactions(&account, None, &[transaction(2, -1, "a")])
         .unwrap();
+    test.vault
+        .create_batch(&account, &batch(BatchKind::Transactions, 0))
+        .unwrap();
+    test.vault
+        .add_manual_recurring(&NewManualRecurring {
+            label: "Rent",
+            category_id: None,
+            cadence: Cadence::Yearly,
+            amount_cents: -1,
+            next_date: date(2026, 8, 7),
+        })
+        .unwrap();
     let test = test.reopen_after(
-        "UPDATE account SET type = 'CRYPTO'; UPDATE txn SET categorySource = 'ORACLE'",
+        "UPDATE account SET type = 'CRYPTO'; UPDATE txn SET categorySource = 'ORACLE';
+         UPDATE importBatch SET kind = 'API'; UPDATE recurringManual SET cadence = 'WEEKLY'",
     );
-    assert!(matches!(
-        test.vault.accounts(),
-        Err(StoreError::UnknownName { column: "type" })
-    ));
-    let error = test.vault.transactions(&account).unwrap_err();
-    assert_eq!(error.to_string(), "unknown name in column categorySource");
+    let error = test.vault.accounts().unwrap_err();
+    assert!(matches!(error, StoreError::UnknownName { column: "type" }));
+    assert_eq!(error.to_string(), "unknown name in column type");
+
+    let transactions = test.vault.transactions(&account).unwrap();
+    assert_eq!(transactions[0].category_source, None);
+    assert_eq!(test.vault.batches(&account).unwrap()[0].kind, None);
+    let series = test.vault.manual_recurring().unwrap();
+    assert_eq!(series[0].cadence, Cadence::Monthly);
 }

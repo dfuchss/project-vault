@@ -5,7 +5,7 @@ use rusqlite::Row;
 
 use crate::{
     CategorySource, StoreError, Vault,
-    column::{epoch_day, read_date, read_optional_date, read_optional_name},
+    column::{epoch_day, read_date, read_known_name, read_optional_date},
     vault::{new_id, now},
 };
 
@@ -43,7 +43,7 @@ impl Transaction {
             purpose: row.get("purpose")?,
             booking_type: row.get("bookingType")?,
             category_id: row.get("categoryId")?,
-            category_source: read_optional_name(row, "categorySource", CategorySource::from_name)?,
+            category_source: read_known_name(row, "categorySource", CategorySource::from_name)?,
             suggested_category_id: row.get("suggestedCategoryId")?,
             import_batch_id: row.get("importBatchId")?,
             dedup_hash: row.get("dedupHash")?,
@@ -74,6 +74,10 @@ impl Vault {
             [account_id],
             Transaction::read,
         )
+    }
+
+    pub fn transaction(&self, id: &str) -> Result<Option<Transaction>, StoreError> {
+        self.query_optional("SELECT * FROM txn WHERE id = ?1", [id], Transaction::read)
     }
 
     pub fn transaction_count(&self, account_id: &str) -> Result<i64, StoreError> {

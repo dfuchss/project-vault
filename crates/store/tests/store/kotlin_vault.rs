@@ -224,7 +224,7 @@ fn assert_batches(vault: &Vault) {
     let batch = |id: &str, account: &str, kind, source: &str, imported_at| ImportBatch {
         id: id.to_owned(),
         account_id: account.to_owned(),
-        kind,
+        kind: Some(kind),
         source_name: source.to_owned(),
         institution: None,
         statement_number: None,

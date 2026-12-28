@@ -1,16 +1,5 @@
 use jiff::civil::Date;
-
-/// What kind of statement a template produces.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum StatementKind {
-    Giro,
-    CreditCard,
-    Depot,
-}
-
-impl StatementKind {
-    pub const ALL: &'static [Self] = &[Self::Giro, Self::CreditCard, Self::Depot];
-}
+pub use vault_protocol::StatementKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedTransaction {

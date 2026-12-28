@@ -2,34 +2,12 @@
 
 use std::cmp::{Ordering, Reverse};
 
+pub use vault_protocol::RuleSource;
+
 use crate::text::{fold, is_digit, is_letter, is_letter_or_digit};
 
 /// How many letters a keyword may be glued to and still count as a whole word.
 const MAX_SUFFIX_LETTERS: usize = 2;
-
-/// Where a rule came from. Vaults store it by [`name`](RuleSource::name).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RuleSource {
-    /// Built in, see [`seed_rules`](crate::seed_rules).
-    Seed,
-    /// Learned from a correction, or written by the user.
-    User,
-}
-
-impl RuleSource {
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Seed => "SEED",
-            Self::User => "USER",
-        }
-    }
-
-    pub fn from_name(name: &str) -> Option<Self> {
-        [Self::Seed, Self::User]
-            .into_iter()
-            .find(|source| source.name() == name)
-    }
-}
 
 /// Maps a transaction whose text contains `keyword` to a category.
 #[derive(Debug, Clone, PartialEq, Eq)]

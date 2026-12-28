@@ -4,7 +4,7 @@ use indexmap::IndexMap;
 use jiff::civil::Date;
 
 use super::{
-    AmountChange, Cadence, RecurringSeries,
+    AmountChange, Cadence, RecurringSeries, approximate_days, overdue_after_days,
     price_levels::{day_gaps, median_amount, price_levels, separate_series},
 };
 use crate::{
@@ -66,7 +66,7 @@ pub(crate) fn sort_for_listing(series: &mut [RecurringSeries]) {
 fn series_of(key: &str, occurrences: &[&Transaction], reference: Date) -> Option<RecurringSeries> {
     let cadence = regular_cadence(&day_gaps(occurrences))?;
     let last = occurrences.last()?;
-    let is_active = days_between(last.date, reference) <= i64::from(cadence.overdue_after_days());
+    let is_active = days_between(last.date, reference) <= i64::from(overdue_after_days(cadence));
 
     let levels = price_levels(occurrences);
     let (current, earlier) = levels.split_last()?;
@@ -138,7 +138,7 @@ fn current_amount(level: &[&Transaction], cadence: Cadence) -> i64 {
     let Some(last) = level.last() else {
         return 0;
     };
-    let cutoff = plus_days(last.date, -3 * cadence.approximate_days());
+    let cutoff = plus_days(last.date, -3 * approximate_days(cadence));
     let recent = level
         .iter()
         .filter(|transaction| transaction.date >= cutoff)
