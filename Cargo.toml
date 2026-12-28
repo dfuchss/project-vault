@@ -1,0 +1,56 @@
+[workspace]
+resolver = "3"
+members = ["crates/protocol", "crates/import", "crates/classification"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.98"
+version = "0.6.0"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/dfuchss/project-vault"
+authors = ["Dominik Fuchß"]
+description = "A local-first personal finance analyzer built with Rust and Tauri"
+
+[workspace.dependencies]
+vault-protocol = { path = "crates/protocol" }
+vault-import = { path = "crates/import" }
+vault-classification = { path = "crates/classification" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+# Keep target/ small: line tables are enough for backtraces in our own crates, and
+# dependencies need no debug info at all.
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# Clean-code rules for every crate (each opts in with `lints.workspace = true`); thresholds
+# live in clippy.toml.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused = { level = "deny", priority = -1 }
+dead_code = "deny"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+cognitive_complexity = "warn"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+unwrap_used = "deny"
+# Application crates, not a published API: no `# Errors`/`# Panics` sections, no `#[must_use]` everywhere.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"

@@ -27,3 +27,8 @@ build/
 
 # OS
 .DS_Store
+
+# Rust
+/target/
+/app/ui/dist/
+/models/
