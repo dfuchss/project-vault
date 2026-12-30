@@ -3,9 +3,9 @@
 mod detect;
 mod price_levels;
 
-pub(crate) use detect::sort_for_listing;
 pub use detect::{MIN_OCCURRENCES, detect};
-pub(crate) use price_levels::is_same_amount;
+pub(crate) use detect::{is_one_period, sort_for_listing};
+use price_levels::is_same_amount;
 
 use jiff::civil::Date;
 pub use vault_protocol::Cadence;

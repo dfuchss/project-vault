@@ -109,7 +109,8 @@ fn the_dashboard_starts_with_the_latest_month() {
     assert_eq!(view.cash_flow.peak_cents, 300_000);
     assert_eq!(view.recurring.len(), 1);
     assert_eq!(view.forecast.fixed_expense_cents, 90_000);
-    assert_eq!(view.forecast.projection.unwrap().points.len(), 6);
+    // The rest of August and six months
+    assert_eq!(view.forecast.projection.unwrap().points.len(), 7);
 }
 
 #[test]
@@ -145,8 +146,9 @@ fn a_detected_series_can_be_renamed_and_hidden() {
     let view = dashboard();
     assert_eq!(view.recurring, []);
     assert_eq!(view.hidden_series[0].label, "Rent");
-    // Hidden payments are still no variable spending.
-    assert_eq!(view.forecast.variable, None);
+    // It is not projected by itself any more, so its payments are irregular spending.
+    assert_eq!(view.forecast.fixed_expense_cents, 0);
+    assert_eq!(view.forecast.irregular.unwrap().expense_cents, 90_000);
     engine.set_series_hidden(&merchant_key, false).unwrap();
     assert_eq!(dashboard().recurring[0].label, "Rent");
     engine.reset_series(&merchant_key).unwrap();

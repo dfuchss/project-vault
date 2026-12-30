@@ -5,8 +5,8 @@ mod common;
 use common::{date, monthly, months_after, series, transaction};
 use jiff::ToSpan;
 use vault_analytics::{
-    AmountChange, Cadence, MIN_OCCURRENCES, RecurringSeries, Transaction, VARIABLE_SPENDING_MONTHS,
-    detect, forecast, income_expense, monthly_fixed, variable_monthly_spending,
+    AmountChange, Cadence, MIN_OCCURRENCES, RecurringSeries, Transaction, detect, forecast,
+    income_expense, monthly_fixed,
 };
 use vault_protocol::CategoryKind;
 
@@ -45,33 +45,6 @@ fn a_subscription_is_detected_but_not_frequent_groceries() {
     assert_eq!(spotify.cadence, Cadence::Monthly);
     assert_eq!(spotify.typical_amount_cents, -1099);
     assert_eq!(spotify.next_expected_date, date("2026-08-08"));
-}
-
-#[test]
-fn variable_spending_excludes_fixed_bills() {
-    let mut transactions = monthly(-85_000, "2026-05-01", 3, RENT);
-    transactions.extend(with_kind(
-        monthly(342_500, "2026-05-28", 3, "Muster GmbH Lohn"),
-        CategoryKind::Income,
-    ));
-    transactions.extend(with_kind(
-        monthly(-53_000, "2026-07-15", 1, "Umbuchung Sparen"),
-        CategoryKind::Transfer,
-    ));
-    transactions.push(transaction(-12_000, date("2026-05-10"), GROCER));
-    transactions.push(transaction(-24_000, date("2026-06-12"), "EDEKA/DE"));
-    transactions.push(transaction(
-        -36_000,
-        date("2026-07-14"),
-        "Restaurant Muster",
-    ));
-
-    let detected = detect_all(&transactions);
-    let variable = variable_monthly_spending(&transactions, &detected, VARIABLE_SPENDING_MONTHS);
-    assert_eq!(variable.sample_months, 3);
-    assert_eq!(variable.mean_cents, 24_000);
-    // sqrt(9600) = 97.98 euros
-    assert_eq!(variable.std_dev_cents, 9_798);
 }
 
 #[test]
@@ -174,8 +147,9 @@ fn a_series_that_stops_leaves_the_forecast() {
         .unwrap();
     assert!(!subscription.is_active);
     assert_eq!(subscription.last_date, date("2026-04-08"));
-    let flows = forecast(&detected, date("2026-10-01").into(), 6);
-    assert!(flows.iter().all(|flow| flow.totals.expense_cents == 0));
+    let forecast = forecast(&transactions, &detected, &detected, 0, date("2026-09-20"));
+    let mut months = forecast.months.iter();
+    assert!(months.all(|month| month.fixed.expense_cents == 0));
     assert_eq!(monthly_fixed(&detected).expense_cents, 0);
 }
 
@@ -194,6 +168,25 @@ fn a_resumed_series_is_active_again() {
     assert!(magazine.is_active);
     assert_eq!(magazine.occurrences, 6);
     assert_eq!(magazine.next_expected_date, date("2026-10-05"));
+}
+
+#[test]
+fn a_salary_with_a_bonus_on_top_keeps_the_salary_running() {
+    let employer = "Muster GmbH Lohn";
+    let mut transactions = monthly(300_000, "2026-01-15", 6, employer);
+    transactions.push(transaction(450_000, date("2026-07-14"), employer));
+    transactions.push(transaction(-2_000, date("2026-08-12"), GROCER));
+    let salary = only(detect_as_of(&transactions, "2026-08-14"));
+    assert!(salary.is_active);
+    assert_eq!(salary.typical_amount_cents, 300_000);
+    assert_eq!(salary.last_date, date("2026-07-14"));
+    assert_eq!(monthly_fixed(&[salary]).income_cents, 300_000);
+
+    // Neither a smaller payment nor one at another time is the salary.
+    for (cents, day) in [(50_000, "2026-07-14"), (450_000, "2026-06-25")] {
+        transactions[6] = transaction(cents, date(day), employer);
+        assert!(!only(detect_as_of(&transactions, "2026-08-14")).is_active);
+    }
 }
 
 #[test]
@@ -250,78 +243,10 @@ fn missed_month_end_dates_are_advanced_month_by_month() {
 }
 
 #[test]
-fn a_quarterly_series_is_projected_only_into_its_due_months() {
-    let insurance = series(
-        "INS",
-        Cadence::Quarterly,
-        -34500,
-        "2026-07-15",
-        "2026-10-15",
-    );
-    let flows = forecast(&[insurance], date("2026-08-01").into(), 6);
-    let expenses: Vec<i64> = flows.iter().map(|flow| flow.totals.expense_cents).collect();
-    assert_eq!(expenses, [0, 0, 34500, 0, 0, 34500]);
-}
-
-#[test]
-fn a_past_date_is_advanced_into_the_forecast() {
-    let start = date("2026-08-01").into();
-    let expenses = |cadence| -> Vec<i64> {
-        let rent = series("X", cadence, -47500, "2026-05-10", "2026-06-10");
-        let flows = forecast(&[rent], start, 3);
-        flows.iter().map(|flow| flow.totals.expense_cents).collect()
-    };
-    assert_eq!(expenses(Cadence::Monthly), [47500; 3]);
-    // June is over, so September is next.
-    assert_eq!(expenses(Cadence::Quarterly), [0, 47500, 0]);
-}
-
-#[test]
-fn income_and_expense_are_projected() {
-    let both = [
-        series(
-            "MUSTER",
-            Cadence::Monthly,
-            342_500,
-            "2026-07-30",
-            "2026-08-30",
-        ),
-        series(
-            "MIETE",
-            Cadence::Monthly,
-            -85_000,
-            "2026-07-01",
-            "2026-08-01",
-        ),
-    ];
-    let flows = forecast(&both, date("2026-08-01").into(), 3);
-    assert_eq!(flows.len(), 3);
-    for flow in flows {
-        assert_eq!(flow.totals, monthly_fixed(&both));
-        assert_eq!(flow.totals.income_cents, 342_500);
-        assert_eq!(flow.totals.expense_cents, 85_000);
-        assert_eq!(flow.totals.net_cents(), 257_500);
-    }
-}
-
-#[test]
-fn payments_at_an_old_price_level_count_as_fixed() {
-    let mut transactions = monthly(-85_000, "2026-01-01", 6, RENT);
-    transactions.extend(monthly(-100_000, "2026-07-01", 3, RENT));
-    // Two irregular trips a month form no cadence.
-    transactions.extend(monthly(-10_000, "2026-01-04", 9, GROCER));
-    transactions.extend(monthly(-10_000, "2026-01-19", 9, GROCER));
-    let detected = detect_as_of(&transactions, "2026-09-20");
-    let variable = variable_monthly_spending(&transactions, &detected, VARIABLE_SPENDING_MONTHS);
-    assert_eq!(variable.sample_months, 9);
-    assert_eq!(variable.mean_cents, 20_000);
-    assert_eq!(variable.std_dev_cents, 0);
-}
-
-#[test]
 fn an_empty_history_has_no_series() {
     assert_eq!(detect_as_of(&[], "2026-01-01"), []);
     assert_eq!(income_expense(&[]).net_cents(), 0);
-    let variable = variable_monthly_spending(&[], &[], VARIABLE_SPENDING_MONTHS);
-    assert_eq!(variable.sample_months, 0);
+    let forecast = forecast(&[], &[], &[], 0, date("2026-01-01"));
+    assert_eq!(forecast.irregular, None);
+    assert_eq!(forecast.months, []);
 }

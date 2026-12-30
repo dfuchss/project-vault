@@ -31,8 +31,8 @@ pub use classification::{
 };
 pub use dashboard::{
     AmountChange, BalancePoint, BalanceProjection, CashFlow, DashboardView, ForecastView,
-    ManualSeriesInput, MonthTotals, Period, PeriodTotals, SeriesCandidate, SeriesOrigin,
-    SeriesView, SpendingSlice, VariableSpending,
+    IrregularEstimate, ManualSeriesInput, MonthTotals, Period, PeriodTotals, SeriesCandidate,
+    SeriesOrigin, SeriesView, SpendingSlice,
 };
 pub use depot::{DepotSnapshot, DepotView, HoldingView, QuoteRefresh, SnapshotEntry};
 pub use domain::{

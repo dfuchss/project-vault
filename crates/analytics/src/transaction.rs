@@ -6,6 +6,7 @@ use crate::merchant::is_blank;
 /// What the analysis needs to know about a transaction (signed cents).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Transaction {
+    pub account_id: String,
     pub amount_cents: i64,
     pub date: Date,
     pub category_id: Option<String>,

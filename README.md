@@ -82,10 +82,10 @@ Think *Finanzguru*, but your data stays on your machine.
 - **Dashboard** — net worth, income/expense, spending by category and monthly cash flow, with a
   **period selector** (rolling months, a year, a month or any range).
 - **Recurring detection & forecasting** — finds salary/rent/subscriptions and projects the next
-  months, including "freely available" income. Transfers are excluded; you can **rename or hide** any
+  months. Transfers are excluded; you can **rename or hide** any
   detected series or **add your own** (picked from an existing counterparty). The forecast rolls your
-  net worth forward and estimates **non-fixed spending as ø ± 1σ** from the last 12 months, drawing a
-  **cone of uncertainty** around the projected balance and warning if you could run negative.
+  net worth forward and estimates the **irregular income and spending** from the last 12 full months,
+  drawing an **80 % range** around the projected balance and warning if you could run negative.
 - **Charts** — a spending donut whose categories open their bookings, and a net cash-flow trend (green
   above the zero baseline, red below) over income and expense, readable month by month with the mouse
   or the keyboard, or as a table.
@@ -113,9 +113,10 @@ also shows the time of the quote it was valued at.
 
 ![Depot view](docs/screenshots/depot.png)
 
-**Forecast** — your net worth rolled forward six months. The central line subtracts fixed bills *and*
-your average variable spending; the shaded **± 1σ cone** shows the expected range (hover any month for
-its expected min/max), and a warning appears if the balance could dip below zero.
+**Forecast** — your net worth rolled forward six months. The central line adds what is due and your
+average irregular income and spending; the shaded band is an **80 % range** (hover any month for its
+expected min/max), the table shows what each month is made of, and a warning appears if the balance
+could dip below zero.
 
 ![Forecast view](docs/screenshots/forecast.png)
 
@@ -187,7 +188,7 @@ through rusqlite · lopdf · ONNX Runtime through ort · Playwright for the UI t
 
 More detail: [`docs/CLASSIFICATION.md`](docs/CLASSIFICATION.md) for the classification &
 re-classification strategy, and [`docs/FORECASTING.md`](docs/FORECASTING.md) for recurring detection
-and the cash-flow forecast (including the ± 1σ uncertainty cone).
+and the cash-flow forecast (including its 80 % range).
 
 ## Conventions
 

@@ -146,18 +146,33 @@ text!(
 );
 text!(fixed_income, "Fixed income", "Feste Einnahmen");
 text!(fixed_costs, "Fixed costs", "Feste Kosten");
-text!(free_income, "Free", "Frei");
+text!(
+    irregular_income,
+    "Irregular income ø",
+    "Unregelmäßige Einnahmen ø"
+);
 text!(
     variable_spending,
     "Variable spending ø",
     "Variable Ausgaben ø"
 );
 text!(per_month, "per month", "pro Monat");
+text!(typical_change, "Typical change", "Typische Veränderung");
 text!(
-    variable_spread(std_dev: &str, months: u32),
-    "± {std_dev} · last {months} mo",
-    "± {std_dev} · letzte {months} Mon."
+    change_spread(std_dev: &str),
+    "± {std_dev} per month",
+    "± {std_dev} pro Monat"
 );
+/// What the irregular figures are estimated from.
+pub(crate) fn full_months(language: Language, n: u32) -> String {
+    match (language, n) {
+        (Language::En, 1) => "from 1 full month".to_owned(),
+        (Language::En, _) => format!("from {n} full months"),
+        (Language::De, 1) => "aus 1 vollen Monat".to_owned(),
+        (Language::De, _) => format!("aus {n} vollen Monaten"),
+    }
+}
+text!(irregular_net, "Irregular net", "Unregelmäßig netto");
 text!(
     not_enough_forecast,
     "Not enough recurring data to forecast yet.",
@@ -166,18 +181,23 @@ text!(
 text!(now_label, "now", "jetzt");
 text!(
     projected_balance_label,
-    "Projected balance (± 1σ variable spend)",
-    "Prognostizierter Saldo (± 1σ variable Ausgaben)"
+    "Projected balance · 80 % range: in 8 of 10 cases it should end up inside",
+    "Prognostizierter Saldo · 80-%-Spanne: in 8 von 10 Fällen sollte er darin liegen"
+);
+text!(
+    projected_balance_without_range,
+    "Projected balance · a range needs three full months of data",
+    "Prognostizierter Saldo · eine Spanne braucht drei volle Monate an Daten"
 );
 text!(
     projected_approx(balance: &str, by_label: &str, delta_signed: &str),
-    "≈ {balance} by {by_label} · {delta_signed} over 6 months",
-    "≈ {balance} bis {by_label} · {delta_signed} über 6 Monate"
+    "≈ {balance} by the end of {by_label} · {delta_signed} from now",
+    "≈ {balance} bis Ende {by_label} · {delta_signed} ab jetzt"
 );
 text!(
     projected_range(low: &str, high: &str),
-    "range {low} … {high}",
-    "Spanne {low} … {high}"
+    "80 % range {low} … {high}",
+    "80-%-Spanne {low} … {high}"
 );
 text!(
     shortfall_warning,

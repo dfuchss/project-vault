@@ -1,5 +1,6 @@
 //! Compares the analysis with fixed reference results (`fixtures/golden/analytics.json`), exported
-//! once from app version 0.5.
+//! once from app version 0.5. The fixed monthly amounts and the forecasts are newer: they come from
+//! a separate implementation of `docs/FORECASTING.md`.
 
 // The lint exception for tests does not cover their helper functions.
 #![allow(clippy::unwrap_used)]
@@ -11,8 +12,9 @@ use std::collections::HashMap;
 use common::{array, date, golden_cases, golden_transactions, optional_date, text};
 use serde_json::{Value, json};
 use vault_analytics::{
-    IncomeExpense, MonthlyFlow, RecurringSeries, Transaction, detect, forecast, income_expense,
-    merchant_key, monthly_cashflow, monthly_fixed, spending_by_category, variable_monthly_spending,
+    ForecastMonth, IncomeExpense, IrregularCashFlow, MonthlyFlow, RecurringSeries, Transaction,
+    detect, forecast, income_expense, merchant_key, monthly_cashflow, monthly_fixed,
+    spending_by_category,
 };
 
 const FILE: &str = "analytics.json";
@@ -87,32 +89,44 @@ fn detection_json(transactions: &[Transaction], expected: &Value) -> Value {
         min_occurrences,
         optional_date(&expected["asOf"]),
     );
-    let spending = |case: &Value| {
-        let window = usize::try_from(case["windowMonths"].as_u64().unwrap()).unwrap();
-        let spending = variable_monthly_spending(transactions, &series, window);
-        json!({
-            "windowMonths": window,
-            "meanCents": spending.mean_cents,
-            "stdDevCents": spending.std_dev_cents,
-            "sampleMonths": spending.sample_months,
-        })
-    };
-    let projection = |case: &Value| {
-        let months = u16::try_from(case["months"].as_u64().unwrap()).unwrap();
-        let start = date(text(&case["from"])).into();
-        let flows = forecast(&series, start, months);
-        json!({"from": case["from"], "months": months, "flows": flows_json(&flows)})
-    };
-    let variable_spending = array(&expected["variableSpending"]).iter().map(spending);
-    let forecasts = array(&expected["forecasts"]).iter().map(projection);
     json!({
         "asOf": expected["asOf"],
         "minOccurrences": min_occurrences,
         "series": series.iter().map(series_json).collect::<Vec<_>>(),
         "monthlyFixed": income_expense_json(monthly_fixed(&series)),
-        "variableSpending": variable_spending.collect::<Vec<_>>(),
-        "forecasts": forecasts.collect::<Vec<_>>(),
+        "forecast": forecast_json(transactions, &series, &expected["forecast"]["today"]),
     })
+}
+
+/// The forecast from a net worth of 1000 euros with every series listed.
+fn forecast_json(transactions: &[Transaction], series: &[RecurringSeries], today: &Value) -> Value {
+    let forecast = forecast(transactions, series, series, 100_000, date(text(today)));
+    json!({
+        "today": today,
+        "irregular": forecast.irregular.map(irregular_json),
+        "months": forecast.months.iter().map(forecast_month_json).collect::<Vec<_>>(),
+    })
+}
+
+fn irregular_json(irregular: IrregularCashFlow) -> Value {
+    json!({
+        "incomeCents": irregular.totals.income_cents,
+        "expenseCents": irregular.totals.expense_cents,
+        "stdDevCents": irregular.spread.map(|spread| spread.std_dev_cents),
+        "sampleMonths": irregular.sample_months,
+    })
+}
+
+fn forecast_month_json(month: &ForecastMonth) -> Value {
+    json!([
+        month.month.to_string(),
+        month.fixed.income_cents,
+        month.fixed.expense_cents,
+        month.irregular_net_cents,
+        month.expected_cents,
+        month.low_cents,
+        month.high_cents,
+    ])
 }
 
 fn series_json(series: &RecurringSeries) -> Value {

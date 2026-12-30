@@ -1,183 +1,198 @@
-//! Projects recurring series and the balance forward. See `docs/FORECASTING.md`.
+//! Projects the balance forward: the recurring series on their due dates plus the usual irregular
+//! income and spending. See `docs/FORECASTING.md`.
 
-use std::collections::BTreeMap;
+mod irregular;
+
+pub use irregular::{IrregularCashFlow, Spread};
 
 use jiff::civil::Date;
 
 use crate::{
-    Cadence, IncomeExpense, MonthlyFlow, RecurringSeries, Transaction, YearMonth, merchant_key,
+    Cadence, IncomeExpense, RecurringSeries, Transaction, YearMonth,
+    month::{days_between, plus_months},
     numbers::{round_to_cents, to_float},
+    recurring::overdue_after_days,
 };
+use irregular::{CashMovements, covered_months};
 
-/// The usual window of [`variable_monthly_spending`].
-pub const VARIABLE_SPENDING_MONTHS: usize = 12;
+/// How many months after the current one the forecast covers.
+const FORECAST_MONTHS: i32 = 6;
 
-/// The monthly spending that is not a fixed bill: groceries, fuel, one-off shopping.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct VariableSpending {
-    pub mean_cents: i64,
-    /// The population standard deviation.
-    pub std_dev_cents: i64,
-    pub sample_months: u32,
-}
-
-/// The balance expected at the end of a month.
+/// What the balance does in a month, and where it is at the end of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BalancePoint {
+pub struct ForecastMonth {
     pub month: YearMonth,
+    /// The recurring series due in the month, as far as they are not in the balance yet.
+    pub fixed: IncomeExpense,
+    /// The irregular income minus the irregular spending.
+    pub irregular_net_cents: i64,
     pub expected_cents: i64,
+    /// The 80 % range. Equal to the expected balance as long as there is too little data for one.
     pub low_cents: i64,
     pub high_cents: i64,
 }
 
 /// The balance rolled forward from today's net worth.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BalanceProjection {
+#[derive(Debug, Clone, PartialEq)]
+pub struct Forecast {
     pub start_cents: i64,
-    pub points: Vec<BalancePoint>,
+    /// `None` before the first full month of data.
+    pub irregular: Option<IrregularCashFlow>,
+    /// From the month the data reaches up to six months after the current one. Empty if there is
+    /// nothing to project.
+    pub months: Vec<ForecastMonth>,
 }
 
-impl BalanceProjection {
+impl Forecast {
     /// The change up to the last month.
     pub fn change_cents(&self) -> i64 {
-        self.points
+        self.months
             .last()
             .map_or(0, |end| end.expected_cents - self.start_cents)
     }
 
     /// Whether the balance may fall below zero.
     pub fn may_fall_short(&self) -> bool {
-        self.start_cents < 0 || self.points.iter().any(|point| point.low_cents < 0)
+        self.start_cents < 0 || self.months.iter().any(|month| month.low_cents < 0)
     }
 }
 
-/// The first month to project: the next one, because the current month is partly over.
-pub fn forecast_start(today: Date) -> YearMonth {
-    YearMonth::from(today).plus_months(1)
-}
-
-/// Projects the running series over `months` months beginning with `start`.
-pub fn forecast(series: &[RecurringSeries], start: YearMonth, months: u16) -> Vec<MonthlyFlow> {
-    let mut flows: Vec<MonthlyFlow> = (0..i32::from(months))
-        .map(|offset| MonthlyFlow {
-            month: start.plus_months(offset),
-            totals: IncomeExpense::default(),
-        })
-        .collect();
-    for series in series.iter().filter(|series| series.is_active) {
-        let period = series.cadence.months();
-        let due = start.months_until(series.next_expected_date.into());
-        // A date before the start moves forward by whole periods.
-        let first = if due < 0 { due.rem_euclid(period) } else { due };
-        for offset in (first..i32::from(months)).step_by(period.unsigned_abs() as usize) {
-            flows[offset.unsigned_abs() as usize]
-                .totals
-                .add(series.typical_amount_cents);
-        }
-    }
-    flows
-}
-
-/// The fixed income and costs of a typical month: the running monthly series.
-pub fn monthly_fixed(series: &[RecurringSeries]) -> IncomeExpense {
-    let mut totals = IncomeExpense::default();
-    for series in series {
-        if series.is_active && series.cadence == Cadence::Monthly {
-            totals.add(series.typical_amount_cents);
-        }
-    }
-    totals
-}
-
-/// Estimates the variable spending from the latest `window_months` months that have any.
+/// Projects `net_worth_cents` with the running ones of the `listed` series and the irregular rest
+/// of the history.
 ///
-/// Spending is fixed if it matches a recurring expense by merchant and amount. This looks at the
-/// past, so ended series and earlier price levels count: last year's rent was rent.
-pub fn variable_monthly_spending(
+/// The net worth is as old as the data, so the projection starts on the day of the newest
+/// transaction. The first month is what is left of that month.
+pub fn forecast(
     transactions: &[Transaction],
-    series: &[RecurringSeries],
-    window_months: usize,
-) -> VariableSpending {
-    let mut bills: BTreeMap<&str, Vec<&RecurringSeries>> = BTreeMap::new();
-    for series in series
-        .iter()
-        .filter(|series| series.typical_amount_cents < 0)
-    {
-        bills.entry(&series.merchant_key).or_default().push(series);
-    }
-    let is_fixed = |transaction: &Transaction| {
-        let counterparty = transaction.counterparty.as_deref();
-        counterparty
-            .and_then(|name| bills.get(merchant_key(name).as_str()))
-            .is_some_and(|bills| {
-                bills
-                    .iter()
-                    .any(|bill| bill.was_billed_at(transaction.amount_cents))
-            })
-    };
-
-    let mut months: BTreeMap<YearMonth, i64> = BTreeMap::new();
-    for transaction in transactions {
-        if transaction.is_spending() && !is_fixed(transaction) {
-            *months.entry(transaction.date.into()).or_default() -= transaction.amount_cents;
-        }
-    }
-    let skipped = months.len().saturating_sub(window_months);
-    let samples: Vec<f64> = months.into_values().skip(skipped).map(to_float).collect();
-    mean_and_deviation(&samples)
-}
-
-fn mean_and_deviation(samples: &[f64]) -> VariableSpending {
-    let sample_months = u32::try_from(samples.len()).unwrap_or(u32::MAX);
-    if sample_months == 0 {
-        return VariableSpending::default();
-    }
-    let count = f64::from(sample_months);
-    let mean = samples.iter().sum::<f64>() / count;
-    let squares: f64 = samples
-        .iter()
-        .map(|sample| (sample - mean) * (sample - mean))
-        .sum();
-    VariableSpending {
-        mean_cents: round_to_cents(mean),
-        std_dev_cents: round_to_cents((squares / count).sqrt()),
-        sample_months,
-    }
-}
-
-/// Rolls the net worth forward by the fixed items of `flows` minus the mean variable spending.
-///
-/// The range is one standard deviation of the variable spending so far. The months count as
-/// independent, so their variances add up and the range grows with the square root of their number.
-/// `None` if there is nothing to project.
-pub fn project_balance(
+    detected: &[RecurringSeries],
+    listed: &[RecurringSeries],
     net_worth_cents: i64,
-    flows: &[MonthlyFlow],
-    variable: VariableSpending,
-) -> Option<BalanceProjection> {
-    let has_fixed_items = flows
+    today: Date,
+) -> Forecast {
+    let newest = transactions
         .iter()
-        .any(|flow| flow.totals != IncomeExpense::default());
-    if !has_fixed_items && variable.sample_months == 0 {
-        return None;
+        .map(|transaction| transaction.date)
+        .max();
+    let data_end = newest.map_or(today, |newest| newest.min(today));
+    let projected: Vec<&RecurringSeries> =
+        listed.iter().filter(|series| series.is_active).collect();
+    // The payments of an ended series do not come back, so they say nothing about the future.
+    let ended = detected.iter().filter(|series| !series.is_active);
+
+    let movements = CashMovements::new(transactions);
+    let irregular = covered_months(transactions, data_end).map(|covered| {
+        let explained: Vec<&RecurringSeries> = projected.iter().copied().chain(ended).collect();
+        IrregularCashFlow::estimate(&movements.irregular(&explained), covered)
+    });
+
+    let last_month = YearMonth::from(today).plus_months(FORECAST_MONTHS);
+    let mut fixed = empty_months(data_end.into(), last_month);
+    for series in projected {
+        let due = first_due(series, movements.last_payment(series), data_end);
+        add_occurrences(&mut fixed, series, due);
     }
+    let has_fixed_items = fixed
+        .iter()
+        .any(|(_, totals)| *totals != IncomeExpense::default());
+    let months = if has_fixed_items || irregular.is_some() {
+        roll_forward(net_worth_cents, &fixed, irregular.as_ref(), data_end)
+    } else {
+        Vec::new()
+    };
+    Forecast {
+        start_cents: net_worth_cents,
+        irregular,
+        months,
+    }
+}
+
+fn empty_months(first: YearMonth, last: YearMonth) -> Vec<(YearMonth, IncomeExpense)> {
+    (0..=first.months_until(last))
+        .map(|offset| (first.plus_months(offset), IncomeExpense::default()))
+        .collect()
+}
+
+/// The first occurrence that is not in the data yet. It may be a little overdue: a salary that is
+/// a day late still comes. A series of the user has no dates of its own payments, so
+/// `last_payment` tells what it already did.
+fn first_due(series: &RecurringSeries, last_payment: Option<Date>, data_end: Date) -> Date {
+    let is_manual = series.manual_id().is_some();
+    if is_manual && series.next_expected_date > data_end {
+        return series.next_expected_date;
+    }
+    let period = series.cadence.months();
+    let mut last = series.last_date;
+    if is_manual {
+        last = last_payment.map_or(last, |payment| payment.max(last));
+    }
+    // Only a series of the user can be overdue for longer; what it missed is not made up for.
+    while days_between(last, data_end) > i64::from(overdue_after_days(series.cadence)) {
+        last = plus_months(last, period);
+    }
+    plus_months(last, period)
+}
+
+/// Adds the series to its months from `due` on; an overdue payment comes in the first month.
+fn add_occurrences(months: &mut [(YearMonth, IncomeExpense)], series: &RecurringSeries, due: Date) {
+    let Some(&(first_month, _)) = months.first() else {
+        return;
+    };
+    let mut offset = first_month.months_until(due.into());
+    while let Some((_, totals)) = months.get_mut(usize::try_from(offset.max(0)).unwrap_or(0)) {
+        totals.add(series.typical_amount_cents);
+        offset += series.cadence.months();
+    }
+}
+
+fn roll_forward(
+    net_worth_cents: i64,
+    fixed: &[(YearMonth, IncomeExpense)],
+    irregular: Option<&IrregularCashFlow>,
+    data_end: Date,
+) -> Vec<ForecastMonth> {
+    let days_in_month = f64::from(data_end.days_in_month());
+    let rest_of_first_month = (days_in_month - f64::from(data_end.day())) / days_in_month;
+    let net_cents = irregular.map_or(0, |irregular| irregular.totals.net_cents());
+    let spread = irregular.and_then(|irregular| irregular.spread);
+
     let mut expected_cents = net_worth_cents;
-    let points = (1_u32..)
-        .zip(flows)
-        .map(|(elapsed_months, flow)| {
-            expected_cents += flow.totals.net_cents() - variable.mean_cents;
-            let half_width =
-                round_to_cents(to_float(variable.std_dev_cents) * f64::from(elapsed_months).sqrt());
-            BalancePoint {
-                month: flow.month,
+    let mut elapsed_months = 0.0;
+    fixed
+        .iter()
+        .enumerate()
+        .map(|(index, &(month, fixed))| {
+            let share = if index == 0 { rest_of_first_month } else { 1.0 };
+            elapsed_months += share;
+            let irregular_net_cents = round_to_cents(to_float(net_cents) * share);
+            expected_cents += fixed.net_cents() + irregular_net_cents;
+            let half_width = spread.map_or(0, |spread| spread.half_width_cents(elapsed_months));
+            ForecastMonth {
+                month,
+                fixed,
+                irregular_net_cents,
                 expected_cents,
                 low_cents: expected_cents - half_width,
                 high_cents: expected_cents + half_width,
             }
         })
-        .collect();
-    Some(BalanceProjection {
-        start_cents: net_worth_cents,
-        points,
-    })
+        .collect()
+}
+
+/// The fixed income and costs of an average month: the running series, a quarterly one with a third
+/// of its amount and a yearly one with a twelfth.
+pub fn monthly_fixed(series: &[RecurringSeries]) -> IncomeExpense {
+    let mut yearly = IncomeExpense::default();
+    for series in series.iter().filter(|series| series.is_active) {
+        let times_a_year = match series.cadence {
+            Cadence::Monthly => 12,
+            Cadence::Quarterly => 4,
+            Cadence::Yearly => 1,
+        };
+        yearly.add(series.typical_amount_cents * times_a_year);
+    }
+    let monthly = |cents| round_to_cents(to_float(cents) / 12.0);
+    IncomeExpense {
+        income_cents: monthly(yearly.income_cents),
+        expense_cents: monthly(yearly.expense_cents),
+    }
 }

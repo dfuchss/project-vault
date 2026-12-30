@@ -15,10 +15,7 @@ pub use dashboard::{
     donut_slices, hidden_series, listed_series, manual_series_candidates, months_with_data,
     spending_rows, years_with_data,
 };
-pub use forecast::{
-    BalancePoint, BalanceProjection, VARIABLE_SPENDING_MONTHS, VariableSpending, forecast,
-    forecast_start, monthly_fixed, project_balance, variable_monthly_spending,
-};
+pub use forecast::{Forecast, ForecastMonth, IrregularCashFlow, Spread, forecast, monthly_fixed};
 pub use merchant::merchant_key;
 pub use month::YearMonth;
 pub use recurring::{AmountChange, Cadence, MIN_OCCURRENCES, RecurringSeries, detect};
