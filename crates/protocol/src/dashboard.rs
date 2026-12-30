@@ -146,27 +146,41 @@ pub struct ManualSeriesInput {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ForecastView {
-    /// The monthly income and costs from the active recurring series.
+    /// The income and costs of the active recurring series in an average month.
     pub fixed_income_cents: i64,
     pub fixed_expense_cents: i64,
-    /// The other spending; `None` without any so far.
-    pub variable: Option<VariableSpending>,
+    /// Everything else; `None` before the first full month of data.
+    pub irregular: Option<IrregularEstimate>,
     /// `None` if there is nothing to project.
     pub projection: Option<BalanceProjection>,
 }
 
-/// An estimate from the latest months.
+impl ForecastView {
+    /// What an average month adds to the balance.
+    pub fn typical_change_cents(&self) -> i64 {
+        let irregular_cents = self.irregular.map_or(0, |irregular| {
+            irregular.income_cents - irregular.expense_cents
+        });
+        self.fixed_income_cents - self.fixed_expense_cents + irregular_cents
+    }
+}
+
+/// The income, refunds included, and the spending outside the recurring series in a usual month,
+/// estimated from the latest full months.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct VariableSpending {
-    pub mean_cents: i64,
-    pub std_dev_cents: i64,
+pub struct IrregularEstimate {
+    pub income_cents: i64,
+    pub expense_cents: i64,
+    /// How much the net differs between the months; `None` with too few of them for a range.
+    pub std_dev_cents: Option<i64>,
     pub sample_months: u32,
 }
 
 /// The net worth rolled forward. Starts from [`PeriodTotals::net_worth_cents`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BalanceProjection {
-    /// The next months, oldest first.
+    /// From the month the data reaches, which has only the rest of it to come, to six months from
+    /// now; oldest first.
     pub points: Vec<BalancePoint>,
     /// Between today and the last month.
     pub change_cents: i64,
@@ -174,11 +188,17 @@ pub struct BalanceProjection {
     pub may_fall_short: bool,
 }
 
-/// The expected balance at the end of a month, with one standard deviation around it.
+/// The expected balance at the end of a month with its 80 % range, and what changes it in the month.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BalancePoint {
     pub month: CalendarMonth,
+    /// The recurring series due in the month.
+    pub fixed_income_cents: i64,
+    pub fixed_expense_cents: i64,
+    /// The other income minus the other spending.
+    pub irregular_net_cents: i64,
     pub expected_cents: i64,
+    /// Both equal the expected balance as long as there are too few months for a range.
     pub low_cents: i64,
     pub high_cents: i64,
 }

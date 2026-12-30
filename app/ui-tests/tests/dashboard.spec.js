@@ -190,6 +190,38 @@ test('a month of the cash flow is read, reached with the keyboard and chosen', a
   await expect(cashFlow(page).getByRole('row', { name: /^July 2026/ })).toBeVisible();
 });
 
+test('the forecast shows what each month is made of', async ({ app, demoVault }) => {
+  const { page } = app;
+  expect(demoVault).toBeTruthy();
+  const amounts = forecast(page).locator('.figures strong');
+  await expect(amounts).toHaveCount(5);
+  const figures = (await amounts.allTextContents()).map(cents);
+  const [fixedIncome, fixedCosts, irregularIncome, variableSpending, typicalChange] = figures;
+  expect(fixedIncome - fixedCosts + irregularIncome - variableSpending).toBe(typicalChange);
+  await expect(forecast(page)).toContainText('80 % range');
+
+  await forecast(page).getByText('Show as table').click();
+  const rows = forecast(page).locator('tbody tr');
+  // What is left of July and the six months after it.
+  await expect(rows).toHaveCount(7);
+  await expect(rows.first()).toContainText('July 2026');
+  let balance = cents(await total(page, 'Net worth').locator('.total-amount').textContent());
+  for (const row of await rows.all()) {
+    const [income, costs, irregular, lowest, expected, highest] = (await row.locator('td').allTextContents()).map(cents);
+    balance += income - costs + irregular;
+    expect(expected).toBe(balance);
+    expect(lowest).toBeLessThanOrEqual(expected);
+    expect(highest).toBeGreaterThanOrEqual(expected);
+  }
+  // The table fits its card, also in the narrowest one beside another and in German.
+  await page.getByRole('button', { name: /Switch language/ }).click();
+  for (const width of [900, 1480]) {
+    await resize(page, { width, height: 860 });
+    const overflow = await page.locator('.chart-table[open]').evaluate((table) => table.scrollWidth - table.clientWidth);
+    expect(overflow, `${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+
 test('a detected series is renamed, hidden, shown again and reset', async ({ app, demoVault }) => {
   const { page } = app;
   expect(demoVault).toBeTruthy();
@@ -282,20 +314,21 @@ test('the forecast names the expected balance and its range for every month', as
   expect(demoVault).toBeTruthy();
   const chart = forecast(page).getByRole('group', { name: 'Projected balance by month' });
   const points = chart.getByRole('img');
-  await expect(points).toHaveCount(7);
+  // Today, the end of July and the six months after it.
+  await expect(points).toHaveCount(8);
   const netWorth = await total(page, 'Net worth').locator('.total-amount').textContent();
   await expect(points.first()).toHaveAccessibleName(`Today: Net worth ${netWorth}`);
   await points.nth(1).hover();
   const tooltip = forecast(page).locator('.chart-tooltip');
-  await expect(tooltip).toContainText(/August 2026.*Expected.*Highest.*Lowest/);
+  await expect(tooltip).toContainText(/July 2026.*Expected.*Highest.*Lowest/);
   await points.last().focus();
   await expect(tooltip).toContainText('January 2027');
   await page.keyboard.press('Home');
   await expect(tooltip).toContainText('Today');
-  await expect(forecast(page)).toContainText(/≈ .* by January 2027 · \+.* over 6 months/);
+  await expect(forecast(page)).toContainText(/≈ .* by the end of January 2027 · \+.* from now/);
   await expect(forecast(page).getByText('possible cash shortfall')).toHaveCount(0);
   await forecast(page).getByText('Show as table').click();
-  await expect(forecast(page).getByRole('row')).toHaveCount(7);
+  await expect(forecast(page).getByRole('row')).toHaveCount(8);
 });
 
 test('a month without income uses the last salary, and a shortfall is announced', async ({ app }) => {
@@ -340,7 +373,7 @@ async function resize(page, size) {
   await expect.poll(() => page.evaluate(() => {
     const content = document.querySelector('.content');
     const charts = [...document.querySelectorAll('.chart')];
-    const off = charts.map((chart) => chart.querySelector('svg').getBoundingClientRect().width - chart.clientWidth);
+    const off = charts.map((chart) => (chart.querySelector('svg')?.getBoundingClientRect().width ?? 0) - chart.clientWidth);
     return { charts: charts.length, off: off.filter((pixels) => Math.abs(pixels) >= 1), overflow: content.scrollWidth - content.clientWidth };
   })).toEqual({ charts: 2, off: [], overflow: 0 });
 }

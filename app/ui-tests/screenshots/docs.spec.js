@@ -26,12 +26,8 @@ test('dashboard', async ({ app, demoVault }) => {
 test('forecast', async ({ app, demoVault }) => {
   expect(demoVault).toBeTruthy();
   const { page } = app;
-  // With both salaries the balance climbs so steeply that the range around it is a hairline.
-  const hidden = await app.bridge.call('main', 'set_series_hidden', { merchantKey: 'NORDWERK', hidden: true });
-  expect(hidden).not.toHaveProperty('error');
-  await app.restart();
   const card = page.locator('section.card').filter({ has: page.getByRole('heading', { name: /^Forecast/ }) });
-  await expect(card).toContainText('2.140,00 €');
+  await expect(card).toContainText('5.328,26 €');
   await capture(page, 'forecast', card);
 });
 

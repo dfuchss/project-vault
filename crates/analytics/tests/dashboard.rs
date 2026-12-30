@@ -9,11 +9,10 @@ use std::collections::BTreeMap;
 
 use common::{categorized, date, monthly, series, transaction};
 use vault_analytics::{
-    BalancePoint, Cadence, CategoryTotal, DONUT_SLICES, DateRange, IncomeExpense, ManualSeries,
-    MonthlyFlow, Period, RecurringSeries, SALARY_CATEGORY_ID, SeriesOverride, Transaction,
-    VariableSpending, YearMonth, display_label, displayed_income, donut_slices, forecast,
-    forecast_start, hidden_series, income_expense, listed_series, manual_series_candidates,
-    months_with_data, project_balance, spending_by_category, spending_rows, years_with_data,
+    Cadence, CategoryTotal, DONUT_SLICES, DateRange, ManualSeries, Period, RecurringSeries,
+    SALARY_CATEGORY_ID, SeriesOverride, Transaction, YearMonth, display_label, displayed_income,
+    donut_slices, hidden_series, income_expense, listed_series, manual_series_candidates,
+    months_with_data, spending_by_category, spending_rows, years_with_data,
 };
 use vault_protocol::CategoryKind::{Expense, Income, Transfer};
 
@@ -316,81 +315,4 @@ fn a_month_without_income_expects_the_last_salary() {
         to: Some(date("2026-04-30")),
     };
     assert_eq!(shown(custom), (0, -20_000, false));
-}
-
-// The balance projection (hand-calculated)
-
-fn flows(net_cents: &[i64]) -> Vec<MonthlyFlow> {
-    let flow = |(offset, &net): (i32, &i64)| MonthlyFlow {
-        month: month(2026, 11).plus_months(offset),
-        totals: IncomeExpense {
-            income_cents: net.max(0),
-            expense_cents: (-net).max(0),
-        },
-    };
-    (0..).zip(net_cents).map(flow).collect()
-}
-
-const VARIABLE: VariableSpending = VariableSpending {
-    mean_cents: 400,
-    std_dev_cents: 100,
-    sample_months: 12,
-};
-
-#[test]
-fn the_balance_rolls_forward_within_a_widening_range() {
-    let projection = project_balance(1_000, &flows(&[500, 0, 700, 400]), VARIABLE).unwrap();
-    let point = |year, month_number, expected_cents, half_width| BalancePoint {
-        month: month(year, month_number),
-        expected_cents,
-        low_cents: expected_cents - half_width,
-        high_cents: expected_cents + half_width,
-    };
-    // 100 times the square roots of 1 to 4
-    let expected = [
-        point(2026, 11, 1_100, 100),
-        point(2026, 12, 700, 141),
-        point(2027, 1, 1_000, 173),
-        point(2027, 2, 1_000, 200),
-    ];
-    assert_eq!(projection.points, expected);
-    assert_eq!(projection.start_cents, 1_000);
-    assert_eq!(projection.change_cents(), 0);
-    assert!(!projection.may_fall_short());
-}
-
-#[test]
-fn a_shortfall_is_reported_when_the_low_end_is_negative() {
-    let falls_short = |net_worth| {
-        let projection = project_balance(net_worth, &flows(&[400, 400]), VARIABLE).unwrap();
-        projection.may_fall_short()
-    };
-    // The low end after two months is 141 below the net worth.
-    assert!(falls_short(140));
-    assert!(!falls_short(141));
-    // Already negative today, although it recovers.
-    let recovering = project_balance(-1, &flows(&[9_000]), VARIABLE).unwrap();
-    assert!(recovering.may_fall_short());
-}
-
-#[test]
-fn nothing_is_projected_without_fixed_items_and_history() {
-    let no_history = VariableSpending::default();
-    assert_eq!(project_balance(1_000, &flows(&[0, 0]), no_history), None);
-    assert!(project_balance(1_000, &flows(&[0, 1]), no_history).is_some());
-    assert!(project_balance(1_000, &flows(&[0, 0]), VARIABLE).is_some());
-}
-
-#[test]
-fn the_forecast_starts_next_month() {
-    assert_eq!(forecast_start(date("2026-12-31")), month(2027, 1));
-    let added = RecurringSeries::from(&manual("one", -1500));
-    let projected = forecast(&[added], forecast_start(date("2026-09-20")), 3);
-    let months: Vec<_> = projected.iter().map(|flow| flow.month).collect();
-    assert_eq!(months, [month(2026, 10), month(2026, 11), month(2026, 12)]);
-    assert!(
-        projected
-            .iter()
-            .all(|flow| flow.totals.expense_cents == 1500)
-    );
 }

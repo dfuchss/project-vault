@@ -436,7 +436,7 @@ impl Household {
             "recurring": series(&view.recurring),
             "hidden": series(&view.hidden_series),
             "fixed": format!("{} {}", forecast.fixed_income_cents, forecast.fixed_expense_cents),
-            "variable": variable_spending(forecast),
+            "irregular": irregular(forecast),
             "projection": projection(forecast),
         })
     }
@@ -480,10 +480,11 @@ fn import_numbers(review: &ImportReview, outcome: ImportOutcome) -> Value {
     })
 }
 
-fn variable_spending(forecast: &ForecastView) -> String {
-    let variable = forecast.variable.unwrap();
-    let (mean, deviation) = (variable.mean_cents, variable.std_dev_cents);
-    format!("{mean} {deviation} {}", variable.sample_months)
+fn irregular(forecast: &ForecastView) -> String {
+    let irregular = forecast.irregular.unwrap();
+    let (income, expense) = (irregular.income_cents, irregular.expense_cents);
+    let deviation = irregular.std_dev_cents.unwrap();
+    format!("{income} {expense} {deviation} {}", irregular.sample_months)
 }
 
 fn projection(forecast: &ForecastView) -> Vec<String> {

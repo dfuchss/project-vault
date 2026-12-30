@@ -47,6 +47,7 @@ impl History {
             for transaction in vault.transactions(&account.id)? {
                 let category_id = transaction.category_id.clone();
                 transactions.push(Transaction {
+                    account_id: account.id.clone(),
                     amount_cents: transaction.amount_cents,
                     date: transaction.booking_date,
                     kind: category_id.as_ref().and_then(|id| kinds.get(id).copied()),

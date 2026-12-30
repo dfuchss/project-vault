@@ -47,10 +47,14 @@ pub fn detect(
     let mut series: Vec<RecurringSeries> = payers
         .iter()
         .flat_map(|(key, payer)| {
-            separate_series(payer)
+            let (candidates, others): (Vec<_>, Vec<_>) = separate_series(payer)
                 .into_iter()
-                .filter(|occurrences| occurrences.len() >= min_occurrences)
-                .filter_map(move |occurrences| series_of(key, &occurrences, reference))
+                .partition(|occurrences| occurrences.len() >= min_occurrences);
+            let mut others = others.concat();
+            others.sort_by_key(|transaction| transaction.date);
+            candidates
+                .into_iter()
+                .filter_map(move |occurrences| series_of(key, &occurrences, &others, reference))
         })
         .collect();
     sort_for_listing(&mut series);
@@ -63,14 +67,20 @@ pub(crate) fn sort_for_listing(series: &mut [RecurringSeries]) {
 }
 
 /// Builds the series of chronological `occurrences`, unless they have no regular cadence.
-fn series_of(key: &str, occurrences: &[&Transaction], reference: Date) -> Option<RecurringSeries> {
+/// `others` are the payer's transactions that belong to no series, chronological too.
+fn series_of(
+    key: &str,
+    occurrences: &[&Transaction],
+    others: &[&Transaction],
+    reference: Date,
+) -> Option<RecurringSeries> {
     let cadence = regular_cadence(&day_gaps(occurrences))?;
     let last = occurrences.last()?;
-    let is_active = days_between(last.date, reference) <= i64::from(overdue_after_days(cadence));
-
     let levels = price_levels(occurrences);
     let (current, earlier) = levels.split_last()?;
     let typical_amount_cents = current_amount(current, cadence);
+    let last_date = last_paid(last.date, typical_amount_cents, cadence, others);
+    let is_active = days_between(last_date, reference) <= i64::from(overdue_after_days(cadence));
     Some(RecurringSeries {
         merchant_key: key.to_owned(),
         label: last.counterparty.clone()?,
@@ -82,8 +92,8 @@ fn series_of(key: &str, occurrences: &[&Transaction], reference: Date) -> Option
         .cloned(),
         cadence,
         typical_amount_cents,
-        last_date: last.date,
-        next_expected_date: next_date(last.date, cadence, is_active.then_some(reference)),
+        last_date,
+        next_expected_date: next_date(last_date, cadence, is_active.then_some(reference)),
         occurrences: occurrences.len(),
         is_active,
         amount_change: earlier.last().map(|previous| AmountChange {
@@ -99,6 +109,26 @@ fn series_of(key: &str, occurrences: &[&Transaction], reference: Date) -> Option
     })
 }
 
+/// When an income was last paid. A salary with a bonus on top is too large for the series, but if it
+/// comes when the salary is due, the salary is in it.
+fn last_paid(
+    last: Date,
+    typical_amount_cents: i64,
+    cadence: Cadence,
+    others: &[&Transaction],
+) -> Date {
+    if typical_amount_cents <= 0 {
+        return last;
+    }
+    others
+        .iter()
+        .filter(|transaction| transaction.amount_cents >= typical_amount_cents)
+        .fold(last, |paid, transaction| {
+            let is_due = is_one_period(days_between(paid, transaction.date), cadence);
+            if is_due { transaction.date } else { paid }
+        })
+}
+
 /// The cadence of the median gap, if most of the gaps have it too. The median alone may land in a
 /// cadence by chance, for example for the many merchants behind "PAYPAL".
 fn regular_cadence(gaps: &[i64]) -> Option<Cadence> {
@@ -108,9 +138,14 @@ fn regular_cadence(gaps: &[i64]) -> Option<Cadence> {
     let cadence = cadence_of_gap(median(gaps.iter().copied()))?;
     let matching = gaps
         .iter()
-        .filter(|&&gap| cadence_of_gap(gap) == Some(cadence))
+        .filter(|&&gap| is_one_period(gap, cadence))
         .count();
     (matching * 2 > gaps.len()).then_some(cadence)
+}
+
+/// Whether two payments of a series are `days` apart if none is missing between them.
+pub(crate) fn is_one_period(days: i64, cadence: Cadence) -> bool {
+    cadence_of_gap(days) == Some(cadence)
 }
 
 fn cadence_of_gap(days: i64) -> Option<Cadence> {

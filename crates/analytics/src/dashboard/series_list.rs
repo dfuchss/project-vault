@@ -60,6 +60,14 @@ impl RecurringSeries {
         self.merchant_key.strip_prefix(MANUAL_KEY_PREFIX)
     }
 
+    /// The merchant key of the series' payments. One the user added is found by its label.
+    pub(crate) fn payer_key(&self) -> String {
+        match self.manual_id() {
+            Some(_) => merchant_key(&self.label),
+            None => self.merchant_key.clone(),
+        }
+    }
+
     /// A running series always, an ended one until it is forgettable.
     fn is_worth_listing(&self, today: Date) -> bool {
         self.is_active || today < self.forgettable_after()

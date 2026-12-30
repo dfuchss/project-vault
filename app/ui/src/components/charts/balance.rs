@@ -206,6 +206,9 @@ mod tests {
     fn projected(expected_cents: i64, spread: i64) -> BalancePoint {
         BalancePoint {
             month: CalendarMonth::new(2026, 8).unwrap(),
+            fixed_income_cents: 0,
+            fixed_expense_cents: 0,
+            irregular_net_cents: 0,
             expected_cents,
             low_cents: expected_cents - spread,
             high_cents: expected_cents + spread,

@@ -19,6 +19,7 @@ pub(crate) fn months_after(start: &str, months: i32) -> Date {
 
 pub(crate) fn transaction(amount_cents: i64, date: Date, counterparty: &str) -> Transaction {
     Transaction {
+        account_id: "giro".to_owned(),
         amount_cents,
         date,
         category_id: None,
@@ -105,6 +106,7 @@ pub(crate) fn array(value: &Value) -> &[Value] {
 
 pub(crate) fn golden_transactions(value: &Value) -> Vec<Transaction> {
     let read = |value: &Value| Transaction {
+        account_id: String::new(),
         amount_cents: value["amountCents"].as_i64().unwrap(),
         date: date(text(&value["date"])),
         category_id: optional_text(&value["categoryId"]),
