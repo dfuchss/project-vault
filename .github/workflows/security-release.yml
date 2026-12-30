@@ -1,0 +1,30 @@
+name: security-release
+
+# Publishes a patch release when Renovate has merged security updates that are in no release yet, with the shared
+# workflow (dfuchss/actions). If main also holds other unreleased work, it opens an issue instead. A manual run does the
+# same at once; with dry-run it only shows what would happen. Needs the secret PAT to push the release commit and tag.
+on:
+  schedule:
+    - cron: '47 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only show what would happen
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+  pull-requests: read
+  issues: write
+
+jobs:
+  security-release:
+    uses: dfuchss/actions/.github/workflows/security-release.yml@main
+    with:
+      kind: tauri
+      dry-run: ${{ inputs.dry-run || false }}
+    secrets:
+      PAT: ${{ secrets.PAT }}
