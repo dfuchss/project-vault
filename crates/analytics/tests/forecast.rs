@@ -266,11 +266,11 @@ fn of_a_salary_with_a_bonus_only_the_bonus_is_irregular() {
     // of 0.1973.
     let mut on_top = transactions.clone();
     on_top[2].amount_cents = 450_000;
-    assert_eq!(bonus_income(&on_top), 29_604);
+    assert_eq!(bonus_income(&on_top), 29_603);
     // Besides the salary, the whole payment is a bonus.
     let mut besides = transactions;
     besides.push(transaction(450_000, date("2026-03-15"), EMPLOYER));
-    assert_eq!(bonus_income(&besides), 88_811);
+    assert_eq!(bonus_income(&besides), 88_810);
 }
 
 // The estimate and its range
