@@ -26,7 +26,7 @@ default-members = [
 [workspace.package]
 edition = "2024"
 rust-version = "1.98"
-version = "0.6.0"
+version = "0.7.0"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/dfuchss/project-vault"
 authors = ["Dominik Fuchß"]
